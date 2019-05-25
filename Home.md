@@ -49,7 +49,7 @@ On a high-level, the contract acts as a state machine with 3 states:
 1. `buy(amount)`. Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). When `buy()` is called:
 	1. If the investor is not allowed to buy tokens (see compliance below), then the function exits.
 	2. `x` FSEs are added to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
-	3. If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn(x)` is called.
+	3. If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
 	4. The `total_supply` is increased with `x` new FSEs.
 	5. If the investor is the `beneficiary`, then the full `amount` is added to the `buyback_reserve`. Otherwise, `investment_reserve*amount` is being added to the `buyback_reserve` and `(1-investment_reserve)*amount` is being transfered to `beneficiary`.
 	6. If the investor is the `beneficiary`, then the `sell_slope` must be recalculated once the `buyback_reserve` has been updated. `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply-init_reserve)^2)`.
@@ -63,8 +63,8 @@ On a high-level, the contract acts as a state machine with 3 states:
 	2. `burnt_fse` is increased with `amount`.
 4. `pay(amount)`. Method called to [pay the organization on-chain](https://github.com/c-org/whitepaper#pay). This is the `payable` method call when a transaction is sent to the c-org contract. When `pay()` is called:
 	1. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
-	2. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`
-	3. If `(x+investor_balance)/total_supply >= burn_threshold` then `burn(x)` is called.
+	2. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`
+	3. If `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
 	4. The `total_supply` is increased with `x` new FSEs.
 
 ## Compliance
