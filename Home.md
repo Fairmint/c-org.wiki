@@ -32,7 +32,7 @@ On a high-level, the contract acts as a state machine with 3 states:
 	11. `us_investors`. Are US investors allowed to invest? Defaults to `0`.
 	12. `non_accredited_us_investors`. Are non-accredited US investors allowed to invest? Defaults to `0`.
 2. updatable variables. These variables are preset in the contract but can be altered under certain conditions once the contract is deployed.
-	1. `expiration_date`. The date at which the c-org enters in closing state. Defaults to `0` meaning that the c-org has no expiration date. `expiration_date` is updatable but (ii) it can only be increased and (ii) it cannot be inferior to 3 years ahead of the current time.
+	1. `expiration_date`. The date at which the c-org enters in closing state. Defaults to `0` meaning that the c-org has no expiration date. `expiration_date` is updatable but (a) it can only be increased and (b) it cannot be inferior to 3 years ahead of the current time.
 	2. `burn_threshold`. The percentage of the total supply of FSE above which the FSEs minted by the organization are automatically burnt. Defaults to `1` meaning that there is no automatic burn.
 3. calculated variables. These variables are the result of a calculation based on other variables.
 	1. `state`. The current state of the contract: [init,run,close]. Unless `init_goal` equals `0`, default is 'init' otherwise default is 'run'. Once `init_goal` is reached within `init_deadline`, `state` changes to `run` until `expiration_date` is reached in which case the state changes to `close`.
