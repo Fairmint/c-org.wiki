@@ -2,7 +2,7 @@
 
 ## Abstract
 
-The goal of this wiki is to provide a reference specification for the smart-contracts implementing the continuous financing model described in the [continuous organizations whitepaper](github.com/c-org/whitepaper). The continuous financing model enables organizations to finance themselves in a permission-less and non-dilutive way by continuously issuing tokens called Fair Synthetic Equity (FSE) while aligning stakeholders to their financial success.
+The goal of this wiki is to provide a reference specification for the smart-contract(s) implementing the continuous financing model described in the [continuous organizations whitepaper](github.com/c-org/whitepaper). The continuous financing model enables organizations to finance themselves in a permission-less and non-dilutive way by continuously issuing tokens called Fair Synthetic Equity (FSE) while aligning stakeholders to their financial success.
 
 ## c-org contract specifications
 
@@ -15,6 +15,23 @@ On a high-level, the contract acts as a state machine with 3 states:
 1. `initialization` state. The default state when the c-org contract is instantiated. In this state, the c-org is initializing and needs to gather a minimum amount of money (`init_goal`) in a given optional deadline (`init_deadline`) to switch to the `running` state.
 2. `running` state. The c-org is running and accepting investments using the bonding curve contract model described [in the whitepaper](github.com/c-org/whitepaper). The c-org switches to the `closing` state once the optional `expiration_date` is reached.
 3. `closing` state. The c-org is shutting down: investors cannot invest anymore and the `revenue_commitment` of the organization is now used to buy-back FSE holders at the latest issuance price.
+
+### Structures
+
+1. `Investor`. Describe an investor. An investor has a `type` attribute which characterizes the investor's legal profile. `type` should be interpreted and manipulated as a bit array.
+	1. `bit1`. Is the investor accredited? 
+	2. `bit2`. Is the investor part of ROW?
+	3. `bit3`. Is the investor a US citizen?
+```
+Struct Investor :
+	sender: address
+	value: wei_value
+	type: int128
+```
+2. `investors`. A map will all investors using their address as a key.
+3. `init_investors`. A map will all investors in `init` state using `next_investor_idx` integer as a key.
+4. `authorized_transfers`. boolean matrix describing the allowed token transfers between investors `type`. It is a square matrix of order `n` with `n` being the number of different types of investors. This structure is updatable.
+5. `lockup_period`. Array of integers describing the lock-up periods per investor type. The array index is the investor `type` and the value is the lock-up period. This structure is updatable.
 
 ### Variables
 
@@ -33,10 +50,10 @@ On a high-level, the contract acts as a state machine with 3 states:
 	2. `burn_threshold`. The percentage of the total supply of FSE above which the FSEs minted by the organization are automatically burnt. Defaults to `1` meaning that there is no automatic burn.
 	3. `jurisdiction`. The address of the [digital jurisdiction](https://blog.zeppelin.solutions/wyre-zeppelin-f22e85ba9ee2) used to verify investors compliance with KYC/AML laws.
 	4. `accreditation`. The address of the digital jurisdiction used to verify US investors accreditation status.
-	5. `us_investors`. Are US investors allowed to invest? Defaults to `0`.
-	6. `non_accredited_us_investors`. Are non-accredited US investors allowed to invest? Defaults to `0`.
+	5. `us_investors`. Are US investors allowed to invest? Defaults to `0` ('no').
+	6. `non_accredited_us_investors`. Are non-accredited US investors allowed to invest? Defaults to `0` ('no').
 3. calculated variables. These variables are the result of a calculation based on other variables.
-	1. `state`. The current state of the contract: [init,run,close]. Unless `init_goal` equals `0`, default is 'init' otherwise default is 'run'. Once `init_goal` is reached within `init_deadline`, `state` changes to `run` until `expiration_date` is reached in which case the state changes to `close`.
+	1. `state`. The current state of the contract: `0`=`init`, `1`=`run`, `2`=`close`. Unless `init_goal` equals `0`, default is 'init' otherwise default is 'run'. Once `init_goal` is reached within `init_deadline`, `state` changes to `run` until `expiration_date` is reached in which case the state changes to `close`.
 	2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve.
 	3. `total_supply`. The total outstanding supply of FSE issued.
 	4. `burnt_fse`. The total number of FSE burnt.
@@ -47,22 +64,22 @@ On a high-level, the contract acts as a state machine with 3 states:
 
 ## Methods
 
-1. `buy(amount)`. Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). When `buy()` is called:
+1. `buy(amount)`. Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). This method is only available in `init` and `run` states. When `buy()` is called:
 	1. If the investor is not allowed to buy tokens (see compliance below), then the function exits.
 	2. `x` FSEs are added to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
 	3. If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
 	4. The `total_supply` is increased with `x` new FSEs.
 	5. If the investor is the `beneficiary`, then the full `amount` is added to the `buyback_reserve`. Otherwise, `investment_reserve*amount` is being added to the `buyback_reserve` and `(1-investment_reserve)*amount` is being transfered to `beneficiary`.
 	6. If the investor is the `beneficiary`, then the `sell_slope` must be recalculated once the `buyback_reserve` has been updated. `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply-init_reserve)^2)`.
-2. `sell(amount)`. Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sell()` is called:
+2. `sell(amount)`. Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). This method is only available in `run` and `close` states. When `sell()` is called:
 	1. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
 	2. The investor receives `x` collateral value from the buyback reserve with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
 	3. `x` FSEs are burnt.
 	4. The `total_supply` is decreased of `x` FSEs.
-3. `burn(amount)`. Method called to [burn FSE](https://github.com/c-org/whitepaper#burn). When `burn()` is called:
+3. `burn(amount)`. Method called to [burn FSE](https://github.com/c-org/whitepaper#burn). This method is only available in `run` and `close` states. When `burn()` is called:
 	1. `amount` FSEs are burnt.
 	2. `burnt_fse` is increased with `amount`.
-4. `pay(amount)`. Method called to [pay the organization on-chain](https://github.com/c-org/whitepaper#pay). This is the `payable` method call when a transaction is sent to the c-org contract. When `pay()` is called:
+4. `pay(amount)`. Method called to [pay the organization on-chain](https://github.com/c-org/whitepaper#pay). This is the `payable` method call when a transaction is sent to the c-org contract. This method is only available in `run` and `close` states. When `pay()` is called:
 	1. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
 	2. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`
 	3. If `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
