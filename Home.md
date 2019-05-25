@@ -38,17 +38,34 @@ On a high-level, the contract acts as a state machine with 3 states:
 	1. `state`. The current state of the contract: [init,run,close]. Unless `init_goal` equals `0`, default is 'init' otherwise default is 'run'. Once `init_goal` is reached within `init_deadline`, `state` changes to `run` until `expiration_date` is reached in which case the state changes to `close`.
 	2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve.
 	3. `total_supply`. The total outstanding supply of FSE issued.
-	4. `burn_bonus`. The marginal sell price increase due to the previous burn of FSEs.
-	5. `sell_slope`. The sell slope of the bonding curve. Calculated from the `buyback_reserve` and the `burn_bonus`.
-        6. `issuance_price`. The current issuance price for FSE. Equals `(total_supply-init_reserve) x buy_slope`.
-        7. `buyback_price`. The current minimum buy-back price. Equals `(total_supply-init_reserve) x sell_slope`
+	4. `burnt_fse`. The total number of FSE burnt.
+	5. `burn_bonus`. The marginal sell price increase due to the previous burn of FSEs.
+	6. `sell_slope`. The sell slope of the bonding curve. Calculated from the `buyback_reserve` and the `burn_bonus`.
+	7. `issuance_price`. The current issuance price for FSE. Equals `(total_supply-init_reserve) x buy_slope`.
+	8. `buyback_price`. The current minimum buy-back price. Equals `(total_supply-init_reserve) x sell_slope`
 
 ## Methods
 
-1. `buy()`. Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). 
-2. `sell()`. Method called to [sell FSE](https://github.com/c-org/whitepaper#sell).
-3. `burn()`. Method called to [burn FSE](https://github.com/c-org/whitepaper#burn).
-4. `pay()`. Method called to [pay the organization on-chain](https://github.com/c-org/whitepaper#pay). This is the `payable` method call when a transaction is sent to the c-org contract.
+1. `buy(amount)`. Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). When `buy()` is called:
+	1. If the investor is not allowed to buy tokens (see compliance below), then the function exits.
+	2. `x` FSEs are added to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
+	3 If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn(x)` is called.
+	4. The `total_supply` is increased with `x` new FSEs.
+	5. If the investor is the `beneficiary`, then the full `amount` is added to the `buyback_reserve`. Otherwise, `investment_reserve*amount` is being added to the `buyback_reserve` and `(1-investment_reserve)*amount` is being transfered to `beneficiary`.
+	6. If the investor is the `beneficiary`, then the `sell_slope` must be recalculated once the `buyback_reserve` has been updated. `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply-init_reserve)^2)`.
+2. `sell(amount)`. Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sell()` is called:
+	1. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
+	2. The investor receives `x` collateral value from the buyback reserve with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
+	3. `x` FSEs are burnt.
+	4. The `total_supply` is decreased of `x` FSEs.
+3. `burn(amount)`. Method called to [burn FSE](https://github.com/c-org/whitepaper#burn). When `burn()` is called:
+	1. `amount` FSEs are burnt.
+	2. `burnt_fse` is increased with `amount`.
+4. `pay(amount)`. Method called to [pay the organization on-chain](https://github.com/c-org/whitepaper#pay). This is the `payable` method call when a transaction is sent to the c-org contract. When `pay()` is called:
+	1. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
+	2. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`
+	3. If `(x+investor_balance)/total_supply >= burn_threshold` then `burn(x)` is called.
+	4. The `total_supply` is increased with `x` new FSEs.
 
 ## Compliance
 
