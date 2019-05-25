@@ -53,7 +53,7 @@ On a high-level, the contract acts as a state machine with 3 states:
 1. `buy(amount)`. Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). When `buy()` is called:
 	1. If the investor is not allowed to buy tokens (see compliance below), then the function exits.
 	2. `x` FSEs are added to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
-	3 If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn(x)` is called.
+	3. If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn(x)` is called.
 	4. The `total_supply` is increased with `x` new FSEs.
 	5. If the investor is the `beneficiary`, then the full `amount` is added to the `buyback_reserve`. Otherwise, `investment_reserve*amount` is being added to the `buyback_reserve` and `(1-investment_reserve)*amount` is being transfered to `beneficiary`.
 	6. If the investor is the `beneficiary`, then the `sell_slope` must be recalculated once the `buyback_reserve` has been updated. `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply-init_reserve)^2)`.
