@@ -19,9 +19,9 @@ On a high-level, the contract acts as a state machine with 3 states:
 ### Structures
 
 1. `Investor`. Describe an investor. An investor has a `type` attribute which characterizes the investor's legal profile. `type` should be interpreted and manipulated as a bit array.
-	1. `bit1`. Is the investor accredited? 
-	2. `bit2`. Is the investor part of ROW?
-	3. `bit3`. Is the investor a US citizen?
+	* `bit1`. Is the investor accredited? 
+	* `bit2`. Is the investor part of ROW?
+	* `bit3`. Is the investor a US citizen?
 ```
 Struct Investor :
 	sender: address
@@ -39,39 +39,39 @@ Struct Investor :
 
 These variables are preset in the contract.
 
-	1. `beneficiary`. The address of the beneficiary organization which receives the investments. Points to the wallet of the organization.
-	2. `control`. The address from which the updatable variables (see below) can be updated.
-	3. `currency`. The address of the token used as reserve in the bonding curve. Points to the DAI contract by default. Use `ETH` if `0`.
-	4. `init_reserve`. The initial number of FSE created at initialization for the `beneficiary`.
-	5. `init_goal`. The initial fundraising goal to start the c-org. Defaults to `0` meaning that there is no initial fundraising and the c-org immediately moves to `running` state.
-	6. `init_deadline`. The initial fundraising deadline to start the c-org. Defaults to `0` meaning that there is no deadline.
-	7. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FSE. Defaults to `0.00001`. 
-	8. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the reserve. Defaults to 10%.
-	9. `revenue_commitment`. The revenue commitment of the organization. Defaults to `10%`.
+1. `beneficiary`. The address of the beneficiary organization which receives the investments. Points to the wallet of the organization.
+2. `control`. The address from which the updatable variables (see below) can be updated.
+3. `currency`. The address of the token used as reserve in the bonding curve. Points to the DAI contract by default. Use `ETH` if `0`.
+4. `init_reserve`. The initial number of FSE created at initialization for the `beneficiary`.
+5. `init_goal`. The initial fundraising goal to start the c-org. Defaults to `0` meaning that there is no initial fundraising and the c-org immediately moves to `running` state.
+6. `init_deadline`. The initial fundraising deadline to start the c-org. Defaults to `0` meaning that there is no deadline.
+7. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FSE. Defaults to `0.00001`. 
+8. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the reserve. Defaults to 10%.
+9. `revenue_commitment`. The revenue commitment of the organization. Defaults to `10%`.
 
 #### Updatable variables.
 
 These variables are preset in the contract but can be altered under certain conditions once the contract is deployed. The variables can be updated using the `control` address. We highly recommend that this `control` address be a multisig to prevent unilateral modification of these variables.
 
-	1. `expiration_date`. The date at which the c-org enters in closing state. Defaults to `0` meaning that the c-org has no expiration date. `expiration_date` is updatable but (a) it can only be increased and (b) it cannot be inferior to 3 years ahead of the current time.
-	2. `burn_threshold`. The percentage of the total supply of FSE above which the FSEs minted by the organization are automatically burnt. Defaults to `1` meaning that there is no automatic burn.
-	3. `jurisdiction`. The address of the [digital jurisdiction](https://blog.zeppelin.solutions/wyre-zeppelin-f22e85ba9ee2) used to verify investors compliance with KYC/AML laws.
-	4. `accreditation`. The address of the digital jurisdiction used to verify US investors accreditation status.
-	5. `us_investors`. Are US investors allowed to invest? Defaults to `0` ('no').
-	6. `non_accredited_us_investors`. Are non-accredited US investors allowed to invest? Defaults to `0` ('no').
+1. `expiration_date`. The date at which the c-org enters in closing state. Defaults to `0` meaning that the c-org has no expiration date. `expiration_date` is updatable but (a) it can only be increased and (b) it cannot be inferior to 3 years ahead of the current time.
+2. `burn_threshold`. The percentage of the total supply of FSE above which the FSEs minted by the organization are automatically burnt. Defaults to `1` meaning that there is no automatic burn.
+3. `jurisdiction`. The address of the [digital jurisdiction](https://blog.zeppelin.solutions/wyre-zeppelin-f22e85ba9ee2) used to verify investors compliance with KYC/AML laws.
+4. `accreditation`. The address of the digital jurisdiction used to verify US investors accreditation status.
+5. `us_investors`. Are US investors allowed to invest? Defaults to `0` ('no').
+6. `non_accredited_us_investors`. Are non-accredited US investors allowed to invest? Defaults to `0` ('no').
 
 #### calculated variables.
 
 These variables are the result of a calculation based on other variables.
 
-	1. `state`. The current state of the contract: `0`=`init`, `1`=`run`, `2`=`close`. Unless `init_goal` equals `0`, default is 'init' otherwise default is 'run'. Once `init_goal` is reached within `init_deadline`, `state` changes to `run` until `expiration_date` is reached in which case the state changes to `close`.
-	2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve.
-	3. `total_supply`. The total outstanding supply of FSE issued.
-	4. `burnt_fse`. The total number of FSE burnt.
-	5. `burn_bonus`. The marginal sell price increase due to the previous burn of FSEs.
-	6. `sell_slope`. The sell slope of the bonding curve. Calculated from the `buyback_reserve` and the `burn_bonus`.
-	7. `issuance_price`. The current issuance price for FSE. Equals `(total_supply-init_reserve) x buy_slope`.
-	8. `buyback_price`. The current minimum buy-back price. Equals `(total_supply-init_reserve) x sell_slope`
+1. `state`. The current state of the contract: `0`=`init`, `1`=`run`, `2`=`close`. Unless `init_goal` equals `0`, default is 'init' otherwise default is 'run'. Once `init_goal` is reached within `init_deadline`, `state` changes to `run` until `expiration_date` is reached in which case the state changes to `close`.
+2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve.
+3. `total_supply`. The total outstanding supply of FSE issued.
+4. `burnt_fse`. The total number of FSE burnt.
+5. `burn_bonus`. The marginal sell price increase due to the previous burn of FSEs.
+6. `sell_slope`. The sell slope of the bonding curve. Calculated from the `buyback_reserve` and the `burn_bonus`.
+7. `issuance_price`. The current issuance price for FSE. Equals `(total_supply-init_reserve) x buy_slope`.
+8. `buyback_price`. The current minimum buy-back price. Equals `(total_supply-init_reserve) x sell_slope`
 
 ## Methods
 
@@ -83,38 +83,38 @@ Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). When `buy()
 
 When in `init` state, the c-org contract gathers initial investments in `init_investments` until it reaches `init_goal` or until `init_deadline` is passed. The mechanism here is inspired from the [crowdfunding example](https://vyper.readthedocs.io/en/latest/vyper-by-example.html#crowdfund) in the Vyper documentation.
 
-	1. If the investor is not allowed to buy tokens (see compliance below), then the function exits.
-	2. If `init_investments >= init_goal`, the the function exits.
-	3. If `init_deadline` is not `0` and `init_deadline` is passed, then call `refund()` method.
-	4. Add `amount` to `init_investments` and add the investor to the `init_investors` map using `next_investor_idx` as key
-	5. Increments `next_investor_idx`.
-	5. If `init_investments > init_goal`, the call the `start() function`
+1. If the investor is not allowed to buy tokens (see compliance below), then the function exits.
+2. If `init_investments >= init_goal`, the the function exits.
+3. If `init_deadline` is not `0` and `init_deadline` is passed, then call `refund()` method.
+4. Add `amount` to `init_investments` and add the investor to the `init_investors` map using `next_investor_idx` as key
+5. Increments `next_investor_idx`.
+6. If `init_investments > init_goal`, the call the `start() function`
 
 ##### start()
 
 Method called to transition from `init` state to `run` state. Due to gas limit reasons, it might be necessary to call this function several time.
 
-	1. If `init_investments_total = 0`, then `init_investments_total = init_investments`
-	2. If `init_investments_total > 0`, then if `msg.sender != control` then the function exits.
-	3. If `init_FSE == 0`, then purchase early FSE with `init_FSE = buy(init_investments)`
-	4. If `init_FSE > 0`, until `distributeIdx >= next_investor_idx` then loop from `distributeIdx` to `distributeIdx + 30` (for gas limit reasons) through the `init_investors` to distribute to each of them their proportional share of `init_FSE` and decrement `init_FSE` accordingly.
-	5. If `init_FSE == 0`, then `state = run`
+1. If `init_investments_total = 0`, then `init_investments_total = init_investments`
+2. If `init_investments_total > 0`, then if `msg.sender != control` then the function exits.
+3. If `init_FSE == 0`, then purchase early FSE with `init_FSE = buy(init_investments)`
+4. If `init_FSE > 0`, until `distributeIdx >= next_investor_idx` then loop from `distributeIdx` to `distributeIdx + 30` (for gas limit reasons) through the `init_investors` to distribute to each of them their proportional share of `init_FSE` and decrement `init_FSE` accordingly.
+5. If `init_FSE == 0`, then `state = run`
 
 ##### refund()
 
-	1. If `init_deadline` is not passed, then the function exits.
-	2. If `init_investments >= init_goal`, then the function exits.
-	3. Until `distributeIdx >= next_investor_idx` then loop from `distributeIdx` to `distributeIdx + 30` (for gas limit reasons) through the `init_investors` to refund each of them the amount they had commited.
-	4. If `init_investments == 0` then destroy the contract.
+1. If `init_deadline` is not passed, then the function exits.
+2. If `init_investments >= init_goal`, then the function exits.
+3. Until `distributeIdx >= next_investor_idx` then loop from `distributeIdx` to `distributeIdx + 30` (for gas limit reasons) through the `init_investors` to refund each of them the amount they had commited.
+4. If `init_investments == 0` then destroy the contract.
 
 #### state = `run`
 
-	1. If the investor is not allowed to buy tokens (see compliance), then the function exits.
-	2. `x` FSEs are added to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
-	3. If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
-	4. The `total_supply` is increased with `x` new FSEs.
-	5. If the investor is the `beneficiary`, then the full `amount` is added to the `buyback_reserve`. Otherwise, `investment_reserve*amount` is being added to the `buyback_reserve` and `(1-investment_reserve)*amount` is being transfered to `beneficiary`.
-	6. If the investor is the `beneficiary`, then the `sell_slope` must be recalculated once the `buyback_reserve` has been updated. `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply-init_reserve)^2)`.
+1. If the investor is not allowed to buy tokens (see compliance), then the function exits.
+2. `x` FSEs are added to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
+3. If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
+4. The `total_supply` is increased with `x` new FSEs.
+5. If the investor is the `beneficiary`, then the full `amount` is added to the `buyback_reserve`. Otherwise, `investment_reserve*amount` is being added to the `buyback_reserve` and `(1-investment_reserve)*amount` is being transfered to `beneficiary`.
+6. If the investor is the `beneficiary`, then the `sell_slope` must be recalculated once the `buyback_reserve` has been updated. `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply-init_reserve)^2)`.
 
 #### state = `close`
 
@@ -124,26 +124,26 @@ TBD
 
 Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). This method is only available in `run` and `close` states. When `sell()` is called:
 
-	1. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
-	2. The investor receives `x` collateral value from the buyback reserve with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
-	3. `x` FSEs are burnt.
-	4. The `total_supply` is decreased of `x` FSEs.
+1. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
+2. The investor receives `x` collateral value from the buyback reserve with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
+3. `x` FSEs are burnt.
+4. The `total_supply` is decreased of `x` FSEs.
 
 ### burn(amount)
 
 Method called to [burn FSE](https://github.com/c-org/whitepaper#burn). This method is only available in `run` and `close` states. When `burn()` is called:
 
-	1. `amount` FSEs are burnt.
-	2. `burnt_fse` is increased with `amount`.
+1. `amount` FSEs are burnt.
+2. `burnt_fse` is increased with `amount`.
 
 ### pay(amount)
 
 Method called to [pay the organization on-chain](https://github.com/c-org/whitepaper#pay). This is the `payable` method call when a transaction is sent to the c-org contract. This method is only available in `run` and `close` states. When `pay()` is called:
 
-	1. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
-	2. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`
-	3. If `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
-	4. The `total_supply` is increased with `x` new FSEs.
+1. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
+2. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`
+3. If `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
+4. The `total_supply` is increased with `x` new FSEs.
 
 ## Compliance
 
