@@ -10,8 +10,6 @@ The goal of this wiki is to provide a reference specification for the smart-cont
 
 On a high-level, the contract acts as a state machine with 3 states:
 
-<img src="https://raw.githubusercontent.com/wiki/Fairmint/c-org/images/c-org-states.PNG" width="40%">
-
 1. `initialization` state. The default state when the c-org contract is instantiated. In this state, the c-org is initializing and needs to gather a minimum amount of money (`init_goal`) in a given optional deadline (`init_deadline`) to switch to the `running` state.
 2. `running` state. The c-org is running and accepting investments using the bonding curve contract model described [in the whitepaper](github.com/c-org/whitepaper).
 3. `closing` state. The c-org closing, paying out every FSE holder and not accepting investments anymore.
