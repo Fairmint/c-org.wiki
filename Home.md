@@ -2,7 +2,7 @@
 
 ## Abstract
 
-The goal of this wiki is to provide a reference specification for the smart-contract(s) implementing the continuous financing model described in the [continuous organizations whitepaper](github.com/c-org/whitepaper). The continuous financing model enables organizations to finance themselves in a permission-less and non-dilutive way by continuously issuing tokens called Fair Synthetic Equity (FSE) while aligning stakeholders to their financial success.
+The goal of this wiki is to provide a reference specification for the smart-contract(s) implementing the continuous financing model described in the [continuous organizations whitepaper](https://github.com/c-org/whitepaper). The continuous financing model enables organizations to finance themselves in a permission-less and non-dilutive way by continuously issuing tokens called Fair Synthetic Equity (FSE) while aligning stakeholders to their financial success.
 
 ## c-org contract specifications
 
@@ -11,7 +11,7 @@ The goal of this wiki is to provide a reference specification for the smart-cont
 On a high-level, the contract acts as a state machine with 3 states:
 
 1. `initialization` state. The default state when the c-org contract is instantiated. In this state, the c-org is initializing and needs to gather a minimum amount of money (`init_goal`) in a given optional deadline (`init_deadline`) to switch to the `running` state.
-2. `running` state. The c-org is running and accepting investments using the bonding curve contract model described [in the whitepaper](github.com/c-org/whitepaper).
+2. `running` state. The c-org is running and accepting investments using the bonding curve contract model described [in the whitepaper](https://github.com/c-org/whitepaper).
 3. `closing` state. The c-org closing, paying out every FSE holder and not accepting investments anymore.
 
 To close the c-org, the `beneficiary` needs to escrow the `exit_fee` and call the `close()` function.
@@ -21,11 +21,11 @@ To close the c-org, the `beneficiary` needs to escrow the `exit_fee` and call th
 1. `LockedFSE`. Describe a locked FSE (FSE can have a lock-up period depending on the investor's juridiction and accredited status). It is a singly linked list with all the locked FSE purchased by an investor.
 ```
 Struct LockedFSE :
-	expiration_time: timestamp
+	expiration: timestamp
 	val: int128
 	next: timestamp
 ```
-2. `Investor`. Describe an investor. An investor has a `type` attribute which characterizes the investor's legal profile. `type` should be interpreted and manipulated as a bit array. The tail of the LockedFSE chained list is saved in the `tail` variable and the number of locked FSE is reflected in the `nb_locked` variable.
+2. `Investor`. Describe an investor. The tail of the `LockedFSE` chained list is saved in the `tail` variable and the number of locked FSE is reflected in the `nb_locked` variable. An investor has a `type` attribute which characterizes the investor's legal profile. `type` should be interpreted and manipulated as a bit array.
 	* `bit1`. Is the investor accredited? 
 	* `bit2`. Is the investor part of ROW?
 	* `bit3`. Is the investor a US citizen?
@@ -34,12 +34,12 @@ Struct Investor :
 	sender: address
 	spendable: wei_value
 	type: int128
-	locked: LockedFSE
+	locked: map(timetamp, LockedFSE)
 	tail: timestamp
 	nb_locked: int128
 ```
-3. `investors`. A map will all investors using their address as a key.
-4. `init_investors`. A map will all investors in `init` state using `next_investor_idx` integer as a key.
+3. `investors`. A map with all investors using their address as a key.
+4. `init_investors`. A map with all investors in `init` state using `next_investor_idx` integer as a key.
 5. `authorized_transfers`. boolean matrix describing the allowed token transfers between investors `type`. It is a square matrix of order `n` with `n` being the number of different types of investors. This structure is updatable.
 6. `lockup_period`. Array of integers describing the lock-up periods per investor type. The array index is the investor `type` and the value is the lock-up period. This structure is updatable.
 
@@ -56,7 +56,7 @@ These variables are preset in the contract.
 5. `init_goal`. The initial fundraising goal to start the c-org. Defaults to `0` meaning that there is no initial fundraising and the c-org immediately moves to `running` state.
 6. `init_deadline`. The initial fundraising deadline to start the c-org. Defaults to `0` meaning that there is no deadline.
 7. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FSE. Defaults to `0.00001`. 
-8. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the reserve. Defaults to 10%.
+8. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`. Defaults to 10%.
 9. `revenue_commitment`. The revenue commitment of the organization. Defaults to `10%`.
 10. `min_investment`. The minimum investment accepted. Defaults to `100`.
 
@@ -138,7 +138,7 @@ Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sel
 #### D.2.a state = `run`
 
 1. If `state == 'init'` then the function exits.
-2. The investor's spendable balance is updated with `updateSpendableBalance()`
+2. Update investor's spendable balance with `updateSpendableBalance()`
 3. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
 4. The investor receives `x` collateral value from the buyback reserve with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
 5. `amount` FSEs are burnt.
@@ -146,15 +146,17 @@ Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sel
 
 ##### updateSpendableBalance()
 
-1. Loop through the investor's `lockedFSE` to update the investor's `spendable` amount.
+1. If `state!=close`, then loop through the investor's `lockedFSE` to update the investor's `spendable` amount.
+2. If `state==close`, then make every locked FSE of the investor's spendable.
 
 #### D.2.b state = `close`
 
 1. If `state == 'init'` then the function exits.
-2. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
-3. The investor receives `x` collateral value from the buyback reserve with `x=buyback_reserve*amount/total_supply`.
-4. `amount` FSEs are burnt.
-5. The `total_supply` is decreased of `amount` FSEs.
+2. Update investor's spendable balance with `updateSpendableBalance()`
+3. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
+4. The investor receives `x` collateral value from the buyback reserve with `x=buyback_reserve*amount/total_supply`.
+5. `amount` FSEs are burnt.
+6. The `total_supply` is decreased of `amount` FSEs.
 
 ### D.3 burn(amount)
 
@@ -176,10 +178,10 @@ Method called to [pay the organization on-chain](https://github.com/c-org/whitep
 
 ### D.5 close(exit_fee)
 
-Method called to close the c-org contract. To close the c-org contract, the `beneficiary` needs to pay an `exit_fee >= (total_supply * issuance_price) - buyback_reserve`.
+Method called to close the c-org contract. To close the c-org contract, the `beneficiary` needs to pay an `exit_fee >= ((total_supply - burnt_fse) * issuance_price) - buyback_reserve`.
 
 1. If `state != 'run'` then the function exits.
-2. If `exit_fee < (total_supply * issuance_price) - buyback_reserve` then the function exits.
+2. If `exit_fee < ((total_supply - burnt_fse) * issuance_price) - buyback_reserve` then the function exits.
 3. `state = 'close'`.
 4. `buyback_reserve += exit_fee`.
 
