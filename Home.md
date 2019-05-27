@@ -18,20 +18,30 @@ To close the c-org, the `beneficiary` needs to escrow the `exit_fee` and call th
 
 ### B. Structures
 
-1. `Investor`. Describe an investor. An investor has a `type` attribute which characterizes the investor's legal profile. `type` should be interpreted and manipulated as a bit array.
+1. `LockedFSE`. Describe a locked FSE (FSE can have a lock-up period depending on the investor's juridiction and accredited status). It is a singly linked list with all the locked FSE purchased by an investor.
+```
+Struct LockedFSE :
+	expiration_time: timestamp
+	val: int128
+	next: timestamp
+```
+2. `Investor`. Describe an investor. An investor has a `type` attribute which characterizes the investor's legal profile. `type` should be interpreted and manipulated as a bit array. The tail of the LockedFSE chained list is saved in the `tail` variable and the number of locked FSE is reflected in the `nb_locked` variable.
 	* `bit1`. Is the investor accredited? 
 	* `bit2`. Is the investor part of ROW?
 	* `bit3`. Is the investor a US citizen?
 ```
 Struct Investor :
 	sender: address
-	value: wei_value
+	spendable: wei_value
 	type: int128
+	locked: LockedFSE
+	tail: timestamp
+	nb_locked: int128
 ```
-2. `investors`. A map will all investors using their address as a key.
-3. `init_investors`. A map will all investors in `init` state using `next_investor_idx` integer as a key.
-4. `authorized_transfers`. boolean matrix describing the allowed token transfers between investors `type`. It is a square matrix of order `n` with `n` being the number of different types of investors. This structure is updatable.
-5. `lockup_period`. Array of integers describing the lock-up periods per investor type. The array index is the investor `type` and the value is the lock-up period. This structure is updatable.
+3. `investors`. A map will all investors using their address as a key.
+4. `init_investors`. A map will all investors in `init` state using `next_investor_idx` integer as a key.
+5. `authorized_transfers`. boolean matrix describing the allowed token transfers between investors `type`. It is a square matrix of order `n` with `n` being the number of different types of investors. This structure is updatable.
+6. `lockup_period`. Array of integers describing the lock-up periods per investor type. The array index is the investor `type` and the value is the lock-up period. This structure is updatable.
 
 ### C. Variables
 
@@ -48,6 +58,7 @@ These variables are preset in the contract.
 7. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FSE. Defaults to `0.00001`. 
 8. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the reserve. Defaults to 10%.
 9. `revenue_commitment`. The revenue commitment of the organization. Defaults to `10%`.
+10. `min_investment`. The minimum investment accepted. Defaults to `100`.
 
 #### C.2 updatable variables.
 
@@ -58,6 +69,8 @@ These variables are preset in the contract but can be altered under certain cond
 3. `accreditation`. The address of the digital jurisdiction used to verify US investors accreditation status.
 4. `us_investors`. Are US investors allowed to invest? Defaults to `0` ('no').
 5. `non_accredited_us_investors`. Are non-accredited US investors allowed to invest? Defaults to `0` ('no').
+6. `fee`. The fee collected each time new FSE are issued. Defaults to `0%`.
+7. `fee_collector`. The address where fees are sent.
 
 #### C.3 calculated variables.
 
@@ -83,11 +96,12 @@ Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). When `buy()
 When in `init` state, the c-org contract gathers initial investments in `init_investments` until it reaches `init_goal` or until `init_deadline` is passed. The mechanism here is inspired from the [crowdfunding example](https://vyper.readthedocs.io/en/latest/vyper-by-example.html#crowdfund) in the Vyper documentation.
 
 1. If the investor is not allowed to buy tokens (see compliance below), then the function exits.
-2. If `init_investments >= init_goal`, the the function exits.
-3. If `init_deadline` is not `0` and `init_deadline` is passed, then call `refund()` method.
-4. Add `amount` to `init_investments` and add the investor to the `init_investors` map using `next_investor_idx` as key
-5. Increments `next_investor_idx`.
-6. If `init_investments > init_goal`, the call the `start() function`
+2. If `amount < min_investment`, then the function exits.
+3. If `init_investments >= init_goal`, then the function exits.
+4. If `init_deadline` is not `0` and `init_deadline` is passed, then call `refund()` method.
+5. Add `amount` to `init_investments` and add the investor to the `init_investors` map using `next_investor_idx` as key
+6. Increments `next_investor_idx`.
+7. If `init_investments > init_goal`, the call the `start() function`
 
 ##### start()
 
@@ -109,11 +123,13 @@ Method called to transition from `init` state to `run` state. Due to gas limit r
 #### D.1.b state = `run`
 
 1. If the investor is not allowed to buy tokens (see compliance), then the function exits.
-2. `x` FSEs are added to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
-3. If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
-4. The `total_supply` is increased with `x` new FSEs.
-5. If the investor is the `beneficiary`, then the full `amount` is added to the `buyback_reserve`. Otherwise, `investment_reserve*amount` is being added to the `buyback_reserve` and `(1-investment_reserve)*amount` is being transfered to `beneficiary`.
-6. If the investor is the `beneficiary`, then the `sell_slope` must be recalculated once the `buyback_reserve` has been updated. `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply-init_reserve)^2)`.
+2. Send `fee * amount` to `fee_collector`
+3. Substract `fee * amount` from `amount`
+4. Add `x` FSEs to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
+5. If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
+6. Increase `total_supply` with `x` new FSEs.
+7. If the investor is the `beneficiary`, then the full `amount` is added to the `buyback_reserve`. Otherwise, `investment_reserve*amount` is being added to the `buyback_reserve` and `(1-investment_reserve)*amount` is being transfered to `beneficiary`.
+8. If the investor is the `beneficiary`, then the `sell_slope` must be recalculated once the `buyback_reserve` has been updated. `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply-init_reserve)^2)`.
 
 ### D.2 sell(amount)
 
@@ -122,10 +138,15 @@ Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sel
 #### D.2.a state = `run`
 
 1. If `state == 'init'` then the function exits.
-2. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
-3. The investor receives `x` collateral value from the buyback reserve with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
-4. `amount` FSEs are burnt.
-5. The `total_supply` is decreased of `amount` FSEs.
+2. The investor's spendable balance is updated with `updateSpendableBalance()`
+3. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
+4. The investor receives `x` collateral value from the buyback reserve with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
+5. `amount` FSEs are burnt.
+6. The `total_supply` is decreased of `amount` FSEs.
+
+##### updateSpendableBalance()
+
+1. Loop through the investor's `lockedFSE` to update the investor's `spendable` amount.
 
 #### D.2.b state = `close`
 
