@@ -52,13 +52,14 @@ These variables are preset in the contract.
 1. `beneficiary`. The address of the beneficiary organization which receives the investments. Points to the wallet of the organization.
 2. `control`. The address from which the updatable variables (see below) can be updated.
 3. `currency`. The address of the token used as reserve in the bonding curve. Points to the DAI contract by default. Use `ETH` if `0`.
-4. `init_reserve`. The initial number of FSE created at initialization for the `beneficiary`.
-5. `init_goal`. The initial fundraising goal to start the c-org. Defaults to `0` meaning that there is no initial fundraising and the c-org immediately moves to `running` state.
-6. `init_deadline`. The initial fundraising deadline to start the c-org. Defaults to `0` meaning that there is no deadline.
-7. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FSE. Defaults to `0.00001`. 
-8. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`. Defaults to 10%.
-9. `revenue_commitment`. The revenue commitment of the organization. Defaults to `10%`.
-10. `min_investment`. The minimum investment accepted. Defaults to `100`.
+4. `init_reserve`. The initial number of FSE created at initialization for the `beneficiary`. *Important*: These tokens can only be transfered during the `initialization` state or after the `init_lockup` has expired.
+5. `init_lockup`. The minimum lock-up period for FSE in the `init_reserve`. *Important*: All FSE from the `init_reserve` transfered from the `beneficiary` to any address while in `initialization` state are automatically locked-up for `init_lockup`.
+6. `init_goal`. The initial fundraising goal to start the c-org. Defaults to `0` meaning that there is no initial fundraising and the c-org immediately moves to `running` state.
+7. `init_deadline`. The initial fundraising deadline to start the c-org. Defaults to `0` meaning that there is no deadline.
+8. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FSE. Defaults to `0.00001`. 
+9. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`. Defaults to 10%.
+10. `revenue_commitment`. The revenue commitment of the organization. Defaults to `10%`.
+11. `min_investment`. The minimum investment accepted. Defaults to `100`.
 
 #### C.2 updatable variables.
 
@@ -66,7 +67,7 @@ These variables are preset in the contract but can be altered under certain cond
 
 1. `burn_threshold`. The percentage of the total supply of FSE above which the FSEs minted by the organization are automatically burnt. Defaults to `1` meaning that there is no automatic burn.
 2. `jurisdiction`. The address of the [digital jurisdiction](https://blog.zeppelin.solutions/wyre-zeppelin-f22e85ba9ee2) used to verify investors compliance with KYC/AML laws.
-3. `accreditation`. The address of the digital jurisdiction used to verify US investors accreditation status.
+3. `accreditation`. The address of the digital jurisdiction used to verify US investors accreditation status. Important: This digital jurisdiction does not exists yet and needs to be setup.
 4. `us_investors`. Are US investors allowed to invest? Defaults to `0` ('no').
 5. `non_accredited_us_investors`. Are non-accredited US investors allowed to invest? Defaults to `0` ('no').
 6. `fee`. The fee collected each time new FSE are issued. Defaults to `0%`.
