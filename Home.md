@@ -79,7 +79,7 @@ These variables are the result of a calculation based on other variables.
 
 1. `state`. The current state of the contract: `0`=`init`, `1`=`run`, `2`=`close`. Unless `init_goal` equals `0`, default is `init` otherwise default is `run`. Once `init_goal` is reached within `init_deadline`, `state` changes to `run`. Finally `state` switches to `close` when `exit_fee` is paid.
 2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve.
-3. `total_supply`. The total outstanding supply of FSE issued.
+3. `total_supply`. The total outstanding supply of FSE issued, including the burnt FSEs (see `burnt_fse`) and the pre-minted (see `init_reserve`) FSEs.
 4. `burnt_fse`. The total number of FSE burnt.
 5. `burn_bonus`. The marginal sell price increase due to the previous burn of FSEs.
 6. `sell_slope`. The sell slope of the bonding curve. Calculated from the `buyback_reserve` and the `burn_bonus`.
@@ -142,8 +142,7 @@ Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sel
 2. Update investor's spendable balance with `updateSpendableBalance()`
 3. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
 4. The investor receives `x` collateral value from the buyback reserve with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
-5. `amount` FSEs are burnt.
-6. The `total_supply` is decreased of `amount` FSEs.
+5. Substract `amount` FSEs from `total_supply` to remove the sold FSEs from the outstanding supply.
 
 ##### updateSpendableBalance()
 
@@ -156,16 +155,14 @@ Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sel
 2. Update investor's spendable balance with `updateSpendableBalance()`
 3. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
 4. The investor receives `x` collateral value from the buyback reserve with `x=buyback_reserve*amount/total_supply`.
-5. `amount` FSEs are burnt.
-6. The `total_supply` is decreased of `amount` FSEs.
+5. Substract `amount` FSEs from `total_supply` to remove the sold FSEs from the outstanding supply.
 
 ### D.3 burn(amount)
 
 Method called to [burn FSE](https://github.com/c-org/whitepaper#burn). When `burn()` is called:
 
 1. If `state != 'run'` then the function exits.
-2. `amount` FSEs are burnt.
-3. `burnt_fse` is increased with `amount`.
+2. Burn `amount` FSEs by adding `amount` to `burnt_fse`.
 
 ### D.4 pay(amount)
 
