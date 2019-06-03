@@ -82,7 +82,7 @@ These variables are the result of a calculation based on other variables.
 3. `total_supply`. The total outstanding supply of FSE issued, including the burnt FSEs (see `burnt_fse`) and the pre-minted (see `init_reserve`) FSEs.
 4. `burnt_fse`. The total number of FSE burnt.
 5. `burn_bonus`. The marginal sell price increase due to the previous burn of FSEs.
-6. `sell_slope`. The sell slope of the bonding curve. Calculated from the `buyback_reserve` and the `burn_bonus`.
+6. `sell_slope`. The sell slope of the bonding curve. Recalculated after each call of the `buy()` function.
 7. `issuance_price`. The current issuance price for FSE. Equals `(total_supply-init_reserve) x buy_slope`.
 8. `buyback_price`. The current minimum buy-back price. Equals `(total_supply-init_reserve) x sell_slope`
 
@@ -98,21 +98,23 @@ When in `init` state, the c-org contract gathers initial investments in `init_in
 
 1. If the investor is not allowed to buy tokens (see compliance below), then the function exits.
 2. If `amount < min_investment`, then the function exits.
-3. If `init_investments >= init_goal`, then the function exits.
+3. If `init_investments >= init_goal`, then call the `start()` function.
 4. If `init_deadline` is not `0` and `init_deadline` is passed, then call `refund()` method.
 5. Add `amount` to `init_investments` and add the investor to the `init_investors` map using `next_investor_idx` as key
 6. Increments `next_investor_idx`.
-7. If `init_investments > init_goal`, the call the `start() function`
+7. If `init_investments >= init_goal`, the call the `start()` function.
 
 ##### start()
 
 Method called to transition from `init` state to `run` state. Due to gas limit reasons, it might be necessary to call this function several time.
 
-1. If `init_investments_total = 0`, then `init_investments_total = init_investments`
-2. If `init_investments_total > 0`, then if `msg.sender != control` then the function exits.
-3. If `init_FSE == 0`, then purchase early FSE with `init_FSE = buy(init_investments)`
+1. If `msg.sender != control` then the function exits.
+2. If `init_investments_total == 0`, then `init_investments_total = init_investments`
+3. If `init_FSE == 0`, then
+   1. `state = run`
+   2. purchase early FSE with `init_FSE = buy(init_investments)`
+   3. important: set `state` back to `init` if there was any error buying the initial FSEs.
 4. If `init_FSE > 0`, until `distributeIdx >= next_investor_idx` then loop from `distributeIdx` to `distributeIdx + 30` (for gas limit reasons) through the `init_investors` to distribute to each of them their proportional share of `init_FSE` and decrement `init_FSE` accordingly.
-5. If `init_FSE == 0`, then `state = run`
 
 ##### refund()
 
