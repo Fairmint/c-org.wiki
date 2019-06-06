@@ -2,7 +2,7 @@
 
 ## Abstract
 
-The goal of this wiki is to provide a reference specification for the smart-contract(s) implementing the continuous financing model described in the [continuous organizations whitepaper](https://github.com/c-org/whitepaper). The continuous financing model enables organizations to finance themselves in a permission-less and non-dilutive way by continuously issuing tokens called Fair Synthetic Equity (FSE) while aligning stakeholders to their financial success.
+The goal of this wiki is to provide a reference specification for the smart-contract(s) implementing the continuous financing model described in the [continuous organizations whitepaper](https://github.com/c-org/whitepaper). The continuous financing model enables organizations to finance themselves in a permission-less and non-dilutive way by continuously issuing tokens called FSE while aligning stakeholders to their financial success.
 
 ## c-org contract specifications
 
