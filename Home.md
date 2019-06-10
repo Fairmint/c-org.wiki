@@ -2,7 +2,7 @@
 
 ## Abstract
 
-The goal of this wiki is to provide a reference specification for the smart-contract(s) implementing the continuous financing model described in the [continuous organizations whitepaper](https://github.com/c-org/whitepaper). The continuous financing model enables organizations to finance themselves in a permission-less and non-dilutive way by continuously issuing tokens called Fair Synthetic Equity (FSE) while aligning stakeholders to their financial success.
+The goal of this wiki is to provide a reference specification for the smart-contract(s) implementing the continuous financing model described in the [continuous organizations whitepaper](https://github.com/c-org/whitepaper). The continuous financing model enables organizations to finance themselves in a permission-less and non-dilutive way by continuously issuing tokens called FSE while aligning stakeholders to their financial success.
 
 ## c-org contract specifications
 
@@ -79,10 +79,10 @@ These variables are the result of a calculation based on other variables.
 
 1. `state`. The current state of the contract: `0`=`init`, `1`=`run`, `2`=`close`. Unless `init_goal` equals `0`, default is `init` otherwise default is `run`. Once `init_goal` is reached within `init_deadline`, `state` changes to `run`. Finally `state` switches to `close` when `exit_fee` is paid.
 2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve.
-3. `total_supply`. The total outstanding supply of FSE issued.
+3. `total_supply`. The total outstanding supply of FSE issued, including the burnt FSEs (see `burnt_fse`) and the pre-minted (see `init_reserve`) FSEs.
 4. `burnt_fse`. The total number of FSE burnt.
 5. `burn_bonus`. The marginal sell price increase due to the previous burn of FSEs.
-6. `sell_slope`. The sell slope of the bonding curve. Defaults to `0`. Calculated from the `buyback_reserve` and the `burn_bonus`.
+6. `sell_slope`. The sell slope of the bonding curve. Defaults to `0`. Recalculated after each call of the `buy()` function.
 7. `issuance_price`. The current issuance price for FSE. Equals `(total_supply-init_reserve) x buy_slope`.
 8. `buyback_price`. The current minimum buy-back price. Equals `(total_supply-init_reserve) x sell_slope`
 
@@ -146,7 +146,7 @@ Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sel
 2. Update investor's spendable balance with `updateSpendableBalance()`
 3. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
 4. The investor receives `x` collateral value from the buyback reserve with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
-5. The `total_supply` is decreased of `amount` FSEs.
+5. Substract `amount` FSEs from `total_supply` to remove the sold FSEs from the outstanding supply.
 
 ##### updateSpendableBalance()
 
@@ -159,16 +159,14 @@ Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sel
 2. Update investor's spendable balance with `updateSpendableBalance()`
 3. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
 4. The investor receives `x` collateral value from the buyback reserve with `x=buyback_reserve*amount/total_supply`.
-5. `amount` FSEs are burnt.
-6. The `total_supply` is decreased of `amount` FSEs.
+5. Substract `amount` FSEs from `total_supply` to remove the sold FSEs from the outstanding supply.
 
 ### D.3 burn(amount)
 
 Method called to [burn FSE](https://github.com/c-org/whitepaper#burn). When `burn()` is called:
 
 1. If `state != 'run'` then the function exits.
-2. `amount` FSEs are burnt.
-3. `burnt_fse` is increased with `amount`.
+2. Burn `amount` FSEs by adding `amount` to `burnt_fse`.
 
 ### D.4 pay(amount)
 
@@ -191,9 +189,9 @@ Method called to close the c-org contract. To close the c-org contract, the `ben
 
 ## E. Compliance
 
-FSE being considered a security token in the US jurisdiction, investors in FSE need to be KYCed and the c-org needs to be able to validate that an investment comes from a KYCed ethereum address. To do that, we plan on using the [TPL standard](https://tplprotocol.org) designed by Open Zeppelin in combination with the [YES token implemented by Wyre](https://blog.sendwyre.com/community-driven-on-chain-compliance-d334e0f5962b), both Wyre and Open Zeppelin recently announced the creation of a [digital jurisdiction](https://etherscan.io/address/0x00000000037790973600b70888431f463bce360d) to enable smart-contract to [identify US citizens who are complying with AML regulations](https://blog.zeppelin.solutions/wyre-zeppelin-f22e85ba9ee2).
+Issuers of FSE may want to KYC investors so the c-org contract needs to be able to validate that an investment comes from a KYCed ethereum address. To do that, we plan on using the [TPL standard](https://tplprotocol.org) designed by Open Zeppelin in combination with the [YES token implemented by Wyre](https://blog.sendwyre.com/community-driven-on-chain-compliance-d334e0f5962b), both Wyre and Open Zeppelin recently announced the creation of a [digital jurisdiction](https://etherscan.io/address/0x00000000037790973600b70888431f463bce360d) to enable smart-contract to [identify US citizens who are complying with AML regulations](https://blog.zeppelin.solutions/wyre-zeppelin-f22e85ba9ee2).
 
-The c-org contract will leverage this digital jurisdiction to separate US investors from ROW (Rest Of the World) investors and, if US, the c-org contract will leverage another digital jurisdiction setup by Fairmint to separate accredited US investors from non-accredited US investors. The variables related to compliance are updatable as compliance laws evolve over time.
+The c-org contract will leverage this digital jurisdiction to identify US investors and, depending on the issuer's needs, the c-org contract will leverage another digital jurisdiction setup by Fairmint that can identify accredited investors. The variables related to compliance are updatable.
 
 The c-org contract implements the newest [ERC777 token standard](https://eips.ethereum.org/EIPS/eip-777). A special attention should be given to the implementation of the `tokensReceived` and `tokensToSend` hook functions to prevent any reentrancy attack as was pointed out in the [uniswap code audit](https://medium.com/consensys-diligence/uniswap-audit-b90335ac007).
 
