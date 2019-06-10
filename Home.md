@@ -140,7 +140,7 @@ Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sel
 5. Save investor's total withdrawal in `init_investors[address]-=amount`.
 6. The `total_supply` is decreased of `amount` FSEs.
 
-#### D.2.a state = `run`
+#### D.2.b state = `run`
 
 1. If `init_goal!=0 && sell_slope == 0`, then the function exits.
 2. Update investor's spendable balance with `updateSpendableBalance()`
