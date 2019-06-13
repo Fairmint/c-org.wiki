@@ -81,10 +81,9 @@ These variables are the result of a calculation based on other variables.
 2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve.
 3. `total_supply`. The total outstanding supply of FSE issued, including the burnt FSEs (see `burnt_fse`) and the pre-minted (see `init_reserve`) FSEs.
 4. `burnt_fse`. The total number of FSE burnt.
-5. `burn_bonus`. The marginal sell price increase due to the previous burn of FSEs.
-6. `sell_slope`. The sell slope of the bonding curve. Defaults to `0`. Recalculated after each call of the `buy()` function.
-7. `issuance_price`. The current issuance price for FSE. Equals `(total_supply-init_reserve) x buy_slope`.
-8. `buyback_price`. The current minimum buy-back price. Equals `(total_supply-init_reserve) x sell_slope`
+5. `sell_slope`. The sell slope of the bonding curve. Defaults to `0`. Recalculated after each call of the `buy()` function.
+6. `issuance_price`. The current issuance price for FSE. Equals `(total_supply-init_reserve) x buy_slope`.
+7. `buyback_price`. The current minimum buy-back price. Equals `(total_supply-init_reserve) x sell_slope`
 
 ## D. Methods
 
@@ -114,10 +113,10 @@ When in `init` state, the c-org contract gathers initial investments in `init_in
 #### D.1.b state = `run`
 
 1. If the investor is not allowed to buy tokens (see compliance), then the function exits.
-2. If `init_goal!=0 && sell_slope == 0`, then the function exits.
-3. Add `x` FSEs to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
-4. Increase `total_supply` with `x` new FSEs.
-5. If the investor is the `beneficiary` and `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
+2. If `amount < min_investment`, then the function exits.
+3. If `init_goal!=0 && sell_slope == 0`, then the function exits.
+4. Add `x` FSEs to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
+5. Increase `total_supply` with `x` new FSEs.
 6. If the investor is the `beneficiary`, then:
     1. if `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
     2. the full `amount` is added to the `buyback_reserve`.
@@ -174,9 +173,10 @@ Method called to [pay the organization on-chain](https://github.com/c-org/whitep
 
 1. If `state != 'run'` then the function exits.
 2. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
-3. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`
-4. If `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
-5. The `total_supply` is increased with `x` new FSEs.
+3. Update the `sell_slope` with `sell_slope=(2*buyback_reserve)/((2*revenue_commitment*amount/buy_slope)+(total_supply-init_reserve)^2)`.
+4. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`
+5. If `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
+6. The `total_supply` is increased with `x` new FSEs.
 
 ### D.5 close(exit_fee)
 
