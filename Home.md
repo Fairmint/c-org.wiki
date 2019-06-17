@@ -87,15 +87,15 @@ These variables are the result of a calculation based on other variables.
 
 ## D. Methods
 
-### D.1 buy(amount)
+### D.1 buy(amount, minimum)
 
 Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). When `buy()` is called:
 
 #### D.1.a state = `init`
 
-When in `init` state, the c-org contract gathers initial investments in `init_investments` until it reaches `init_goal` or until `init_deadline` is passed. The mechanism here is inspired from the [crowdfunding example](https://vyper.readthedocs.io/en/latest/vyper-by-example.html#crowdfund) in the Vyper documentation.
+When in `init` state, every investor receives tokens for the same price until `init_goal` is reached or `init_deadline` is passed. In `init` state, the `minimum` parameter is ignored. `beneficiary` is prohibited to buy FSE in `init` state.
 
-1. If the investor is not allowed to buy tokens (see compliance below), then the function exits.
+1. If investor is `beneficiary` or if investor is not allowed to buy FSE (see compliance below), then the function exits.
 2. If `amount < min_investment`, then the function exits.
 3. If `total_supply - init_reserve >= init_goal`, then the function exits.
 4. If `init_deadline` is not `0` and `init_deadline` is passed, then the function exits.
@@ -112,28 +112,36 @@ When in `init` state, the c-org contract gathers initial investments in `init_in
 
 #### D.1.b state = `run`
 
-1. If the investor is not allowed to buy tokens (see compliance), then the function exits.
+1. If the investor is not allowed to buy FSE (see compliance), then the function exits.
 2. If `amount < min_investment`, then the function exits.
 3. If `init_goal!=0 && sell_slope == 0`, then the function exits.
-4. Add `x` FSEs to the investor's balance with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
-5. Increase `total_supply` with `x` new FSEs.
-6. If the investor is the `beneficiary`, then:
+4. Calculate the number of FSE `x` that the investor should receive for his investment with `x=sqrt((2*amount/sell_slope)+(total_supply-init_reserve)^2)-(total_supply-init_reserve)`.
+5. If `x < minimum` then the call fails. This is a protection against large price movements and front-running attacks.
+6. Add `x` FSEs to the investor's balance.
+7. Increase `total_supply` with `x` new FSEs.
+8. If the investor is the `beneficiary`, then:
     1. if `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply))` is called.
     2. the full `amount` is added to the `buyback_reserve`.
     3. update the `sell_slope` with `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply-init_reserve)^2)`.
-7. If the investor is not the `beneficiary`, then:
+9. If the investor is not the `beneficiary`, then:
     1. `investment_reserve*amount` is being added to the `buyback_reserve`
     2. `(1-investment_reserve)*amount*(1-fee)` is being transfered to `beneficiary`.
     3. `(1-investment_reserve)*amount*fee` is being sent to `fee_collector`
 
-### D.2 sell(amount)
+#### D.1.b state = `close`
+
+The `buy()` functions fails in `close` state.
+
+### D.2 sell(amount, minimum)
 
 Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sell()` is called:
 
 #### D.2.a state = `init`
 
-1. If `init_investors[address]` does not exits, then the function exits. Prevents the receivers of free tokens from `init_reserve` to sell them at this time.
-2. If `init_investors[address]<amount` then `amount=init_investors[address]`. Prevents the receivers of free tokens from `init_reserve` to sell them at this time.
+In `init` state, the `minimum` parameter is ignored.
+
+1. If `init_investors[address]` does not exits, then the function exits. Prevents the receivers of free FSE from `init_reserve` to sell them at this time.
+2. If `init_investors[address]<amount` then the call fails. Prevents the receivers of free FSE from `init_reserve` to sell them at this time.
 3. `amount` is being substracted from the investor's balance.
 4. The investor receives `x` collateral value from the `buyback_reserve` with `x=amount*buyback_reserve/(total_supply-init_reserve)`.
 5. Save investor's total withdrawal in `init_investors[address]-=amount`.
@@ -143,16 +151,20 @@ Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sel
 
 1. If `init_goal!=0 && sell_slope == 0`, then the function exits.
 2. Update investor's spendable balance with `updateSpendableBalance()`
-3. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
-4. The investor receives `x` collateral value from the buyback reserve with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
-5. Substract `amount` FSEs from `total_supply` to remove the sold FSEs from the outstanding supply.
+3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve-burnt_fse))`.
+4. If `x < minimum` then the call fails.
+5. The investor receives `x` collateral value from the buyback reserve
+6. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
+7. Substract `amount` FSEs from `total_supply` to remove the sold FSEs from the outstanding supply.
 
 ##### updateSpendableBalance()
 
 1. If `state!=close`, then loop through the investor's `lockedFSE` to update the investor's `spendable` amount.
 2. If `state==close`, then make every locked FSE of the investor's spendable.
 
-#### D.2.b state = `close`
+#### D.2.c state = `close`
+
+In `close` state, the `minimum` parameter is ignored.
 
 1. If `state == 'init'` then the function exits.
 2. Update investor's spendable balance with `updateSpendableBalance()`
