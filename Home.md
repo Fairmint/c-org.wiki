@@ -115,7 +115,7 @@ When in `init` state, every investor receives tokens for the same price until `i
 1. If the investor is not allowed to buy FSE (see compliance), then the function exits.
 2. If `amount < min_investment`, then the function exits.
 3. If `init_goal!=0 && sell_slope == 0`, then the function exits.
-4. Calculate the number of FSE `x` that the investor should receive for his investment with `x=sqrt((2*amount/sell_slope)+(total_supply+burnt_supply-init_reserve)^2)-(total_supply+burnt_supply-init_reserve)`.
+4. Calculate the number of FSE `x` that the investor should receive for his investment with `x=sqrt((2*amount/buy_slope)+(total_supply+burnt_supply-init_reserve)^2)-(total_supply+burnt_supply-init_reserve)`.
 5. If `x < minimum` then the call fails. This is a protection against large price movements and front-running attacks.
 6. Add `x` FSEs to the investor's balance.
 7. Increase `total_supply` with `x` new FSEs.
@@ -151,7 +151,7 @@ In `init` state, the `minimum` parameter is ignored.
 
 1. If `init_goal!=0 && sell_slope == 0`, then the function exits.
 2. Update investor's spendable balance with `updateSpendableBalance()`
-3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve))`.
+3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burnt_supply^2)/(2*(total_supply-init_reserve))`.
 4. If `x < minimum` then the call fails.
 5. The investor receives `x` collateral value from the buyback reserve
 6. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
