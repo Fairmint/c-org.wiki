@@ -10,7 +10,7 @@ The goal of this wiki is to provide a reference specification for the smart-cont
 
 On a high-level, the contract acts as a state machine with 3 states:
 
-1. `initialization` state. The default state when the c-org contract is instantiated. In this state, the c-org is initializing and needs to gather a minimum amount of money (`init_goal`) in a given optional deadline (`init_deadline`) to switch to the `running` state.
+1. `initialization` state. The default state when the c-org contract is instantiated. In this state, the c-org is initializing and needs to sell a minimum amount of FSE (`init_goal`) in a given optional deadline (`init_deadline`) to switch to the `running` state.
 2. `running` state. The c-org is running and accepting investments using the bonding curve contract model described [in the whitepaper](https://github.com/c-org/whitepaper).
 3. `closing` state. The c-org closing, paying out every FSE holder and not accepting investments anymore.
 
@@ -99,7 +99,7 @@ When in `init` state, every investor receives tokens for the same price until `i
 2. If `amount < min_investment`, then the function exits.
 3. If `total_supply - init_reserve >= init_goal`, then the function exits.
 4. If `init_deadline` is not `0` and `init_deadline` is passed, then the function exits.
-5. Add `x` to the investor's balance with `x=init_goal*2*amount/(buy_slope*init_goal^2)`.
+5. Add `x` to the investor's balance with `x=2*amount/(buy_slope*init_goal)`.
 6. Increase `total_supply` with `x` new FSEs.
 7. Add `amount` to the `buyback_reserve`.
 8. Save investor's total investment in `init_investors[address]+=amount`.
