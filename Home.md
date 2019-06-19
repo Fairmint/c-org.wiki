@@ -79,11 +79,11 @@ These variables are the result of a calculation based on other variables.
 
 1. `state`. The current state of the contract: `0`=`init`, `1`=`run`, `2`=`close`. Unless `init_goal` equals `0`, default is `init` otherwise default is `run`. Once `init_goal` is reached within `init_deadline`, `state` changes to `run`. Finally `state` switches to `close` when `exit_fee` is paid.
 2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve.
-3. `total_supply`. The total outstanding supply of FSE issued, including the pre-minted FSEs (see `init_reserve`) but *excluding* burnt FSEs (see `burnt_fse`).
-4. `burnt_fse`. The total number of FSE burnt.
+3. `total_supply`. The total outstanding supply of FSE issued, including the pre-minted FSEs (see `init_reserve`) but *excluding* burnt FSEs (see `burnt_supply`).
+4. `burnt_supply`. The total number of FSE burnt.
 5. `sell_slope`. The sell slope of the bonding curve. Defaults to `0`. Recalculated after each call of the `buy()` function.
-6. `issuance_price`. The current issuance price for FSE. Equals `(total_supply + burnt_fse - init_reserve) x buy_slope`.
-7. `buyback_price`. The current minimum buy-back price. Equals `(total_supply + burnt_fse - init_reserve) x sell_slope`
+6. `issuance_price`. The current issuance price for FSE. Equals `(total_supply + burnt_supply - init_reserve) x buy_slope`.
+7. `buyback_price`. The current minimum buy-back price. Equals `(total_supply + burnt_supply - init_reserve) x sell_slope`
 
 ## D. Methods
 
@@ -115,14 +115,14 @@ When in `init` state, every investor receives tokens for the same price until `i
 1. If the investor is not allowed to buy FSE (see compliance), then the function exits.
 2. If `amount < min_investment`, then the function exits.
 3. If `init_goal!=0 && sell_slope == 0`, then the function exits.
-4. Calculate the number of FSE `x` that the investor should receive for his investment with `x=sqrt((2*amount/sell_slope)+(total_supply+burnt_fse-init_reserve)^2)-(total_supply+burnt_fse-init_reserve)`.
+4. Calculate the number of FSE `x` that the investor should receive for his investment with `x=sqrt((2*amount/sell_slope)+(total_supply+burnt_supply-init_reserve)^2)-(total_supply+burnt_supply-init_reserve)`.
 5. If `x < minimum` then the call fails. This is a protection against large price movements and front-running attacks.
 6. Add `x` FSEs to the investor's balance.
 7. Increase `total_supply` with `x` new FSEs.
 8. If the investor is the `beneficiary`, then:
-    1. if `(x+investor_balance)/(total_supply+burnt_fse) >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*(total_supply+burnt_fse))` is called.
+    1. if `(x+investor_balance)/(total_supply+burnt_supply) >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*(total_supply+burnt_supply))` is called.
     2. the full `amount` is added to the `buyback_reserve`.
-    3. update the `sell_slope` with `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply+burnt_fse-init_reserve)^2)`.
+    3. update the `sell_slope` with `sell_slope=(2*buyback_reserve)/((2*amount/buy_slope)+(total_supply+burnt_supply-init_reserve)^2)`.
 9. If the investor is not the `beneficiary`, then:
     1. `investment_reserve*amount` is being added to the `buyback_reserve`
     2. `(1-investment_reserve)*amount*(1-fee)` is being transfered to `beneficiary`.
@@ -151,7 +151,7 @@ In `init` state, the `minimum` parameter is ignored.
 
 1. If `init_goal!=0 && sell_slope == 0`, then the function exits.
 2. Update investor's spendable balance with `updateSpendableBalance()`
-3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_fse-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve))`.
+3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burn_fse^2)/(2*(total_supply-init_reserve))`.
 4. If `x < minimum` then the call fails.
 5. The investor receives `x` collateral value from the buyback reserve
 6. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
@@ -177,7 +177,7 @@ In `close` state, the `minimum` parameter is ignored.
 Method called to [burn FSE](https://github.com/c-org/whitepaper#burn). When `burn()` is called:
 
 1. If `state != 'run'` then the function exits.
-2. Burn `amount` FSEs by adding `amount` to `burnt_fse`.
+2. Burn `amount` FSEs by adding `amount` to `burnt_supply`.
 
 ### D.4 pay(amount)
 
@@ -185,9 +185,9 @@ Method called to [pay the organization on-chain](https://github.com/c-org/whitep
 
 1. If `state != 'run'` then the function exits.
 2. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
-3. Update the `sell_slope` with `sell_slope=(2*buyback_reserve)/((2*revenue_commitment*amount/buy_slope)+(total_supply+burnt_fse-init_reserve)^2)`.
-4. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply+burnt_fse-init_reserve)^2)-(total_supply+burnt_fse-init_reserve)`
-5. If `(x+investor_balance)/(total_supply+burnt_fse) >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*(total_supply+burnt_fse))` is called.
+3. Update the `sell_slope` with `sell_slope=(2*buyback_reserve)/((2*revenue_commitment*amount/buy_slope)+(total_supply+burnt_supply-init_reserve)^2)`.
+4. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply+burnt_supply-init_reserve)^2)-(total_supply+burnt_supply-init_reserve)`
+5. If `(x+investor_balance)/(total_supply+burnt_supply) >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*(total_supply+burnt_supply))` is called.
 6. The `total_supply` is increased with `x` new FSEs.
 
 ### D.5 close(exit_fee)
