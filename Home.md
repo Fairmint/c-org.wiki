@@ -76,14 +76,12 @@ These variables are preset in the contract but can be altered under certain cond
 
 #### C.3 calculated variables.
 
-These variables are the result of a calculation based on other variables. A key variable in the c-org model is the `sell_slope`, the sell slope of the bonding curve. It is actually not coded as a variable in this contract but is being calculated on demand, when needed. This way, we avoid rounding issues. 
+These variables are the result of a calculation based on other variables. A key variable in the c-org model is the `sell_slope`, the sell slope of the bonding curve. It is actually not coded as a variable in this contract but is being calculated on demand (with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply-init_reserve)^2)`) to avoid rounding issues. Other key variables non-coded are `issuance_price`, the current issuance price for FSE which equals `(total_supply + burnt_supply - init_reserve) x buy_slope` and `buyback_price`, the current minimum buy-back price which equals `(total_supply + burnt_supply - init_reserve) x sell_slope`.
 
 1. `state`. The current state of the contract: `0`=`init`, `1`=`run`, `2`=`close`. Unless `init_goal` equals `0`, default is `init` otherwise default is `run`. Once `init_goal` is reached within `init_deadline`, `state` changes to `run`. Finally `state` switches to `close` when `exit_fee` is paid.
 2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve. The `buyback_reserve` should be implemented as the current contract balance of the `currency` (instead of a separate variable).
 3. `total_supply`. The total outstanding supply of FSE issued, including the pre-minted FSEs (see `init_reserve`) but *excluding* burnt FSEs (see `burnt_supply`).
 4. `burnt_supply`. The total number of FSE burnt.
-5. `issuance_price`. The current issuance price for FSE. Equals `(total_supply + burnt_supply - init_reserve) x buy_slope`.
-6. `buyback_price`. The current minimum buy-back price. Equals `(total_supply + burnt_supply - init_reserve) x sell_slope` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply-init_reserve)^2)`.
 
 ## D. Methods
 
@@ -145,7 +143,7 @@ In `init` state, the `minimum` parameter is ignored.
 
 #### D.2.b state = `run`
 
-1. If `init_goal!=0`, then the function exits.
+1. If `init_goal=0 && buyback_reserve=0`, then the function exits.
 2. Update investor's spendable balance with `updateSpendableBalance()`
 3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burnt_supply^2)/(2*(total_supply-init_reserve))` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply-init_reserve)^2)`.
 4. If `x < minimum` then the call fails.
