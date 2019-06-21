@@ -76,7 +76,7 @@ These variables are preset in the contract but can be altered under certain cond
 
 #### C.3 calculated variables.
 
-These variables are the result of a calculation based on other variables. A key variable in the c-org model is the `sell_slope`, the sell slope of the bonding curve. It is actually not coded as a variable in this contract but is being calculated on demand (with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply-init_reserve)^2)`) to avoid rounding issues. Other key variables non-coded are `issuance_price`, the current issuance price for FSE which equals `(total_supply + burnt_supply - init_reserve) x buy_slope` and `buyback_price`, the current minimum buy-back price which equals `(total_supply + burnt_supply - init_reserve) x sell_slope`.
+These variables are the result of a calculation based on other variables. A key variable in the c-org model is the `sell_slope`, the sell slope of the bonding curve. It is actually not coded as a variable in this contract but is being calculated on demand (with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply)^2)`) to avoid rounding issues. Other key variables non-coded are `issuance_price`, the current issuance price for FSE which equals `(total_supply + burnt_supply) x buy_slope` and `buyback_price`, the current minimum buy-back price which equals `(total_supply + burnt_supply) x sell_slope`.
 
 1. `state`. The current state of the contract: `0`=`init`, `1`=`run`, `2`=`close`. Unless `init_goal` equals `0`, default is `init` otherwise default is `run`. Once `init_goal` is reached within `init_deadline`, `state` changes to `run`. Finally `state` switches to `close` when `exit_fee` is paid.
 2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve. The `buyback_reserve` should be implemented as the current contract balance of the `currency` (instead of a separate variable).
@@ -110,7 +110,7 @@ When in `init` state, every investor receives tokens for the same price until `i
 
 1. If the investor is not allowed to buy FSE (see compliance), then the function exits.
 2. If `amount < min_investment`, then the function exits.
-3. Calculate the number of FSE `x` that the investor should receive for his investment with `x=sqrt((2*amount/buy_slope)+(total_supply+burnt_supply-init_reserve)^2)-(total_supply+burnt_supply-init_reserve)`.
+3. Calculate the number of FSE `x` that the investor should receive for his investment with `x=sqrt((2*amount/buy_slope)+(total_supply+burnt_supply)^2)-(total_supply+burnt_supply)`.
 4. If `x < minimum` then the call fails. This is a protection against large price movements and front-running attacks.
 5. Add `x` FSEs to the investor's balance.
 6. Increase `total_supply` with `x` new FSEs.
@@ -145,7 +145,7 @@ In `init` state, the `minimum` parameter is ignored.
 
 1. If `init_goal=0 && buyback_reserve=0`, then the function exits.
 2. Update investor's spendable balance with `updateSpendableBalance()`
-3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply-init_reserve)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burnt_supply^2)/(2*(total_supply-init_reserve))` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply-init_reserve)^2)`.
+3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burnt_supply^2)/(2*(total_supply))` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply)^2)`.
 4. If `x < minimum` then the call fails.
 5. The investor receives `x` collateral value from the buyback reserve
 6. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
@@ -178,7 +178,7 @@ Method called to [pay the organization on-chain](https://github.com/c-org/whitep
 
 1. If `state != 'run'` then the function exits.
 2. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
-3. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply+burnt_supply-init_reserve)^2)-(total_supply+burnt_supply-init_reserve)` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply-init_reserve)^2)`.
+3. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply+burnt_supply)^2)-(total_supply+burnt_supply)` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply)^2)`.
 4. If `(x+investor_balance)/(total_supply+burnt_supply) >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*(total_supply+burnt_supply))` is called.
 5. The `total_supply` is increased with `x` new FSEs.
 
