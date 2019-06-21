@@ -10,7 +10,7 @@ The goal of this wiki is to provide a reference specification for the smart-cont
 
 On a high-level, the contract acts as a state machine with 3 states:
 
-1. `initialization` state. The default state when the c-org contract is instantiated. In this state, the c-org is initializing and needs to sell a minimum amount of FSE (`init_goal`) in a given optional deadline (`init_deadline`) to switch to the `running` state.
+1. `initialization` state. The default state when the c-org contract is instantiated. In this state, the c-org is initializing and needs to sell a minimum amount of FSE (`init_goal`) to switch to the `running` state.
 2. `running` state. The c-org is running and accepting investments using the bonding curve contract model described [in the whitepaper](https://github.com/c-org/whitepaper).
 3. `closing` state. The c-org closing, paying out every FSE holder and not accepting investments anymore.
 
@@ -39,7 +39,7 @@ Struct Investor :
 	nb_locked: int128
 ```
 3. `investors`. A map with all investors using their address as a key.
-4. `init_investors`. A map with all investors in `init` state using `address` as a key and `amount` as value. This structure's purpose is to make sure that only investors can withdraw their money if `init_goal` is not reached before `init_deadline`.
+4. `init_investors`. A map with all investors in `init` state using `address` as a key and `amount` as value. This structure's purpose is to make sure that only investors can withdraw their money if `init_goal` is not reached.
 5. `authorized_transfers`. boolean matrix describing the allowed token transfers between investors `type`. It is a square matrix of order `n` with `n` being the number of different types of investors. This structure is updatable.
 6. `lockup_period`. Array of integers describing the lock-up periods per investor type. The array index is the investor `type` and the value is the lock-up period. This structure is updatable.
 
@@ -53,10 +53,9 @@ These variables are preset in the contract.
 2. `init_reserve`. The initial number of FSE created at initialization for the `beneficiary`. *Important*: These tokens can only be transfered during the `initialization` state or after the `init_lockup` has expired.
 3. `init_lockup`. The minimum lock-up period for FSE in the `init_reserve`. *Important*: All FSE from the `init_reserve` transfered from the `beneficiary` to any address while in `initialization` state are automatically locked-up for `init_lockup`.
 4. `init_goal`. The initial fundraising goal (*expressed in FSE*) to start the c-org. `0` means that there is no initial fundraising and the c-org immediately moves to `running` state.
-5. `init_deadline`. The initial fundraising deadline to start the c-org. `0` means that there is no deadline.
-6. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FSE.
-7. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`.
-8. `revenue_commitment`. The revenue commitment of the organization.
+5. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FSE.
+6. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`.
+7. `revenue_commitment`. The revenue commitment of the organization.
 
 #### C.2 updatable variables.
 
@@ -78,7 +77,7 @@ These variables are preset in the contract but can be altered under certain cond
 
 These variables are the result of a calculation based on other variables. A key variable in the c-org model is the `sell_slope`, the sell slope of the bonding curve. It is actually not coded as a variable in this contract but is being calculated on demand (with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply)^2)`) to avoid rounding issues. Other key variables non-coded are `issuance_price`, the current issuance price for FSE which equals `(total_supply + burnt_supply) x buy_slope` and `buyback_price`, the current minimum buy-back price which equals `(total_supply + burnt_supply) x sell_slope`.
 
-1. `state`. The current state of the contract: `0`=`init`, `1`=`run`, `2`=`close`. Unless `init_goal` equals `0`, default is `init` otherwise default is `run`. Once `init_goal` is reached within `init_deadline`, `state` changes to `run`. Finally `state` switches to `close` when `exit_fee` is paid.
+1. `state`. The current state of the contract: `0`=`init`, `1`=`run`, `2`=`close`. Unless `init_goal` equals `0`, default is `init` otherwise default is `run`. Once `init_goal` is reached, `state` changes to `run`. Finally `state` switches to `close` when `exit_fee` is paid.
 2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve. The `buyback_reserve` should be implemented as the current contract balance of the `currency` (instead of a separate variable).
 3. `total_supply`. The total outstanding supply of FSE issued, including the pre-minted FSEs (see `init_reserve`) but *excluding* burnt FSEs (see `burnt_supply`).
 4. `burnt_supply`. The total number of FSE burnt.
@@ -91,16 +90,15 @@ Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). When `buy()
 
 #### D.1.a state = `init`
 
-When in `init` state, every investor receives tokens for the same price until `init_goal` is reached or `init_deadline` is passed. `beneficiary` is prohibited to buy FSE in `init` state. The investor is the caller or `to` if specified.
+When in `init` state, every investor receives tokens for the same price until `init_goal` is reached. `beneficiary` is prohibited to buy FSE in `init` state. The investor is the caller or `to` if specified.
 
 1. If investor is `beneficiary` or if investor is not allowed to buy FSE (see compliance below), then the function exits.
 2. If `amount < min_investment`, then the function exits.
-3. If `init_deadline` is not `0` and `init_deadline` is passed, then the function exits.
-4. Add `x` to the investor's balance with `x=2*amount/(buy_slope*init_goal)`.
-5. Increase `total_supply` with `x` new FSEs.
-6. Add `amount` to the `buyback_reserve`.
-7. Save investor's total investment in `init_investors[address]+=amount`.
-8. If `total_supply - init_reserve >= init_goal`, then:
+3. Add `x` to the investor's balance with `x=2*amount/(buy_slope*init_goal)`.
+4. Increase `total_supply` with `x` new FSEs.
+5. Add `amount` to the `buyback_reserve`.
+6. Save investor's total investment in `init_investors[address]+=amount`.
+7. If `total_supply - init_reserve >= init_goal`, then:
     1. `state=run`.
     2. send `buyback_reserve*(1-investment_reserve)*(1-fee)` to the `beneficiary`
     3. send `buyback_reserve*(1-investment_reserve)*fee` to the `fee_collector`
