@@ -10,11 +10,10 @@ The goal of this wiki is to provide a reference specification for the smart-cont
 
 On a high-level, the contract acts as a state machine with 3 states:
 
-1. `initialization` state. The default state when the c-org contract is instantiated. In this state, the c-org is initializing and needs to sell a minimum amount of FSE (`init_goal`) to switch to the `running` state.
-2. `running` state. The c-org is running and accepting investments using the bonding curve contract model described [in the whitepaper](https://github.com/c-org/whitepaper).
-3. `closing` state. The c-org closing, paying out every FSE holder and not accepting investments anymore.
-
-To close the c-org, the `beneficiary` needs to escrow the `exit_fee` and call the `close()` function.
+1. `init` state. The default state when the c-org contract is instantiated. In this state, the c-org is initializing and needs to sell a minimum amount of FSE (`init_goal`) to switch to the `run` state. Only `beneficiary` is allowed to transfer tokens during this state. All other participants can only `buy()` or `sell()`.
+2. `run` state. The c-org is running and accepting investments using the bonding curve contract model described [in the whitepaper](https://github.com/c-org/whitepaper).
+3. `close` state. The c-org closing, paying out every FSE holder and not accepting investments anymore. To close the c-org, the `beneficiary` needs to escrow the `exit_fee` and call the `close()` function.
+4. `cancel` state. The c-org got cancelled (by calling `close()`) while still in `init` state.
 
 ### B. Structures
 
@@ -50,12 +49,11 @@ Struct Investor :
 These variables are preset in the contract.
 
 1. `currency`. The address of the token used as reserve in the bonding curve (i.e. the DAI contract). Use `ETH` if `0`.
-2. `init_reserve`. The initial number of FSE created at initialization for the `beneficiary`. *Important*: These tokens can only be transfered during the `initialization` state or after the `init_lockup` has expired.
-3. `init_lockup`. The minimum lock-up period for FSE in the `init_reserve`. *Important*: All FSE from the `init_reserve` transfered from the `beneficiary` to any address while in `initialization` state are automatically locked-up for `init_lockup`.
-4. `init_goal`. The initial fundraising goal (*expressed in FSE*) to start the c-org. `0` means that there is no initial fundraising and the c-org immediately moves to `running` state.
-5. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FSE.
-6. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`.
-7. `revenue_commitment`. The revenue commitment of the organization.
+2. `init_reserve`. The initial number of FSE created at initialization for the `beneficiary`.
+3. `init_goal`. The initial fundraising goal (*expressed in FSE*) to start the c-org. `0` means that there is no initial fundraising and the c-org immediately moves to `run` state.
+4. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FSE.
+5. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`.
+6. `revenue_commitment`. The revenue commitment of the organization.
 
 #### C.2 updatable variables.
 
@@ -63,7 +61,6 @@ These variables are preset in the contract but can be altered under certain cond
 
 1. `control`. The address from which the updatable variables (see below) can be updated. Defaults to the contract deployer.
 2. `beneficiary`. The address of the beneficiary organization which receives the investments. Points to the wallet of the organization. Defaults to the contract deployer.
-
 3. `burn_threshold`. The percentage of the total supply of FSE above which the FSEs minted by the organization are automatically burnt. Defaults to `1` meaning that there is no automatic burn.
 4. `jurisdiction`. The address of the [digital jurisdiction](https://blog.zeppelin.solutions/wyre-zeppelin-f22e85ba9ee2) used to verify investors compliance with KYC/AML laws.
 5. `accreditation`. The address of the digital jurisdiction used to verify US investors accreditation status. Important: This digital jurisdiction does not exists yet and needs to be setup.
@@ -90,7 +87,7 @@ Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). When `buy()
 
 #### D.1.a state = `init`
 
-When in `init` state, every investor receives tokens for the same price until `init_goal` is reached. `beneficiary` is prohibited to buy FSE in `init` state. The investor is the caller or `to` if specified.
+When in `init` state, every investor receives tokens for the same price until `init_goal` is reached. `beneficiary` is prohibited to buy FSE in `init` state but is the only that can `transfer()` FSEs from `init_reserve` if any (ideally using vesting schedules). The investor is the caller or `to` if specified.
 
 1. If investor is `beneficiary` or if investor is not allowed to buy FSE (see compliance below), then the function exits.
 2. If `amount < min_investment`, then the function exits.
@@ -159,9 +156,20 @@ In `init` state, the `minimum` parameter is ignored.
 In `close` state, the `minimum` parameter is ignored.
 
 1. Update investor's spendable balance with `updateSpendableBalance()`
-2. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
+2. `amount` is being substracted from the investor's balance if his balance is superior or equal to `amount`. Otherwise the call fails.
 3. The investor receives `x` collateral value from the buyback reserve with `x=buyback_reserve*amount/total_supply`.
 4. Substract `amount` FSEs from `total_supply` to remove the sold FSEs from the outstanding supply.
+
+#### D.2.d state = `cancel`
+
+In `cancel` state, the `minimum` parameter is ignored.
+
+1. If `init_investors[address]` does not exists, then the function exits. Prevents the receivers of free FSE from `init_reserve` to sell them at this time.
+2. If `init_investors[address]<amount` then the call fails. Prevents the receivers of free FSE from `init_reserve` to sell them at this time.
+3. `amount` is being substracted from the investor's balance.
+4. The investor receives `x` collateral value from the `buyback_reserve` with `x=amount*buyback_reserve/(total_supply-init_reserve)`.
+5. Save investor's total withdrawal in `init_investors[address]-=amount`.
+6. The `total_supply` is decreased of `amount` FSEs.
 
 ### D.3 burn(amount)
 
@@ -169,6 +177,8 @@ Method called to [burn FSE](https://github.com/c-org/whitepaper#burn). When `bur
 
 1. If `state != 'run'` then the function exits.
 2. Burn `amount` FSEs by adding `amount` to `burnt_supply`.
+
+The `burn()` method fails during `init`, `close` and `cancel` states.
 
 ### D.4 pay(amount)
 
@@ -180,14 +190,19 @@ Method called to [pay the organization on-chain](https://github.com/c-org/whitep
 4. If `(x+investor_balance)/(total_supply+burnt_supply) >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*(total_supply+burnt_supply))` is called.
 5. The `total_supply` is increased with `x` new FSEs.
 
+The `pay()` method fails during `init`, `close` and `cancel` states.
+
 ### D.5 close(exit_fee)
 
 Method called to close the c-org contract. To close the c-org contract, the `beneficiary` needs to pay an `exit_fee >= (total_supply * issuance_price) - buyback_reserve`.
 
-1. If `state != 'run'` then the function exits.
-2. If `exit_fee < (total_supply * issuance_price) - buyback_reserve` then the function exits.
-3. `state = 'close'`.
-4. `buyback_reserve += exit_fee`.
+1. If `address != control` then the function exits.
+2. If `state == 'close' OR state == 'cancel'` then the function exits.
+3. If `state == 'init'` then `state = 'cancel'`
+4. If `state == 'run'` then
+    1. if `exit_fee < (total_supply * issuance_price) - buyback_reserve` then the function exits.
+    2. `state = 'close'`.
+    3. `buyback_reserve += exit_fee`.
 
 ## E. Compliance
 
