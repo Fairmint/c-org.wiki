@@ -156,7 +156,7 @@ In `init` state, the `minimum` parameter is ignored.
 In `close` state, the `minimum` parameter is ignored.
 
 1. Update investor's spendable balance with `updateSpendableBalance()`
-2. `amount` is being substracted from the investor's balance if his balance is superior or equal to `amount`. Otherwise the call fails.
+2. `amount` is being substracted from the investor's balance if their balance is superior or equal to `amount`. Otherwise the call fails.
 3. The investor receives `x` collateral value from the buyback reserve with `x=buyback_reserve*amount/total_supply`.
 4. Substract `amount` FSEs from `total_supply` to remove the sold FSEs from the outstanding supply.
 
