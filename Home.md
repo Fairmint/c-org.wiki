@@ -194,13 +194,13 @@ The `pay()` method fails during `init`, `close` and `cancel` states.
 
 ### D.5 close(exit_fee)
 
-Method called to close the c-org contract. To close the c-org contract, the `beneficiary` needs to pay an `exit_fee >= (total_supply * issuance_price) - buyback_reserve`.
+Method called to close the c-org contract. To close the c-org contract, the `beneficiary` needs to pay an `exit_fee >= (total_supply^2 * buy_slope)/2 - buyback_reserve`.
 
-1. If `address != control` then the function exits.
+1. If `address != beneficiary` then the function exits.
 2. If `state == 'close' OR state == 'cancel'` then the function exits.
 3. If `state == 'init'` then `state = 'cancel'`
 4. If `state == 'run'` then
-    1. if `exit_fee < (total_supply * issuance_price) - buyback_reserve` then the function exits.
+    1. if `exit_fee < (total_supply^2 * buy_slope)/2 - buyback_reserve` then the function exits.
     2. `state = 'close'`.
     3. `buyback_reserve += exit_fee`.
 
