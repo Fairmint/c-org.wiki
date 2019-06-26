@@ -186,7 +186,7 @@ Method called to [pay the organization on-chain](https://github.com/c-org/whitep
 
 1. If `state != 'run'` then the function exits.
 2. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
-3. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/sell_slope)+(total_supply+burnt_supply)^2)-(total_supply+burnt_supply)` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply)^2)`.
+3. `x` FSEs are added to the `beneficiary`'s balance with `x=sqrt((2*revenue_commitment*amount/buy_slope)+(total_supply+burnt_supply)^2)-(total_supply+burnt_supply)`.
 4. If `(x+investor_balance)/(total_supply+burnt_supply) >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*(total_supply+burnt_supply))` is called.
 5. The `total_supply` is increased with `x` new FSEs.
 
