@@ -182,12 +182,12 @@ The `burn()` method fails during `init`, `close` and `cancel` states.
 
 ### D.4 pay(amount,to)
 
-Method called to [pay the organization on-chain](https://github.com/c-org/whitepaper#pay). This is the `payable` method call when a transaction is sent to the c-org contract. If `to` is specified and `to` is allowed to receive FSEs, then `to` should receive the newly minted FSEs. In all other cases, these new FSEs go to `beneficiary`. When `pay()` is called:
+Method called to [pay the organization on-chain](https://github.com/c-org/whitepaper#pay). This is the `payable` method call when a transaction is sent to the c-org contract. If `to` is specified and `to` is allowed to receive FSEs, then `to` should receive the newly minted FSEs. In the case where `to` is not specified, the new FSEs go to `beneficiary`. When `pay()` is called:
 
 1. If `state != 'run'` then the function exits.
 2. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
 3. Calculate `x` the number of newly issued FSEs with `x=sqrt((2*revenue_commitment*amount/buy_slope)+(total_supply+burnt_supply)^2)-(total_supply+burnt_supply)`.
-4. If `to` is specified and `to` is allowed to receive FSEs, then `x` FSEs are added to the `to` address specified. Otherwise, `x` FSEs are added to the `beneficiary`'s balance.
+4. If `to` is specified, then  if `to` is allowed to receive FSEs,`x` FSEs are added to the `to` address specified, otherwise the function fails. If `to` is *not* specified, `x` FSEs are added to the `beneficiary`'s balance.
 5. If `(x+investor_balance)/(total_supply+burnt_supply) >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*(total_supply+burnt_supply))` is called.
 6. The `total_supply` is increased with `x` new FSEs.
 
