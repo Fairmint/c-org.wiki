@@ -123,12 +123,13 @@ The `buy()` functions fails in `close` state.
 
 ### D.2 sell(amount, minimum)
 
-Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). When `sell()` is called:
+Method called to [sell FSE](https://github.com/c-org/whitepaper#sell). It is important to note that `beneficiary` is only allowed to sell in `close` state or `cancel` state, `beneficiary` *cannot* sell in any other state. When `sell()` is called:
 
 #### D.2.a state = `init`
 
 In `init` state, the `minimum` parameter is ignored.
 
+0. If `address == beneficiary`, then the function exits.
 1. If `init_investors[address]` does not exists, then the function exits. Prevents the receivers of free FSE from `init_reserve` to sell them at this time.
 2. If `init_investors[address]<amount` then the call fails. Prevents the receivers of free FSE from `init_reserve` to sell them at this time.
 3. `amount` is being substracted from the investor's balance.
@@ -138,6 +139,7 @@ In `init` state, the `minimum` parameter is ignored.
 
 #### D.2.b state = `run`
 
+0. If `address == beneficiary`, then the function exits.
 1. If `init_goal=0 && buyback_reserve=0`, then the function exits.
 2. Update investor's spendable balance with `updateSpendableBalance()`
 3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burnt_supply^2)/(2*(total_supply))` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply)^2)`.
