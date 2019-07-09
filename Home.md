@@ -69,6 +69,7 @@ These variables are preset in the contract but can be altered under certain cond
 8. `fee`. The fee collected each time new FSE are issued. Defaults to `0%`.
 9. `fee_collector`. The address where fees are sent. Defaults to the contract deployer.
 10. `min_investment`. The minimum investment accepted. Defaults to `100`.
+11. `locked_until`. The minimum date before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `locked_until` cannot be earlier than the previous `locked_until` and must be later than `now`.
 
 #### C.3 calculated variables.
 
@@ -202,7 +203,7 @@ Method called to close the c-org contract. To close the c-org contract, the `ben
 1. If `address != beneficiary` then the function exits.
 2. If `state == 'close' OR state == 'cancel'` then the function exits.
 3. If `state == 'init'` then `state = 'cancel'`
-4. If `state == 'run'` then
+4. If `state == 'run'` and `now > locked_until` then
     1. if `balanceOf(beneficiary) < (total_supply^2 * buy_slope)/2 + burnt_supply*buy_slope*total_supply - buyback_reserve` then the function exits.
     2. `state = 'close'`.
     3. substract `(total_supply^2 * buy_slope)/2 + burnt_supply*buy_slope*total_supply - buyback_reserve` from the balance of `beneficiary`.
