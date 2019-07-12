@@ -88,10 +88,10 @@ Method called to [buy FSE](https://github.com/c-org/whitepaper#buy). When `buy()
 
 #### D.1.a state = `init`
 
-When in `init` state, every investor receives tokens for the same price until `init_goal` is reached. `beneficiary` is prohibited to buy FSE in `init` state but is the only that can `transfer()` FSEs from `init_reserve` if any (ideally using vesting schedules). The investor is the caller or `to` if specified.
+When in `init` state, every investor receives tokens for the same price until `init_goal` is reached. `beneficiary` is the only one allowed to `transfer()` FSEs from `init_reserve` if any (ideally using vesting schedules). The investor is the caller or `to` if specified.
 
 0. If `amount > init_goal` then the function exits.
-1. If investor is `beneficiary` or if investor is not allowed to buy FSE (see compliance below), then the function exits.
+1. If investor is not allowed to buy FSE (see compliance below), then the function exits.
 2. If `amount < min_investment`, then the function exits.
 3. Add `x` to the investor's balance with `x=2*amount/(buy_slope*init_goal)`.
 4. Increase `total_supply` with `x` new FSEs.
@@ -99,9 +99,9 @@ When in `init` state, every investor receives tokens for the same price until `i
 6. Save investor's total investment in `init_investors[address]+=amount`.
 7. If `total_supply - init_reserve >= init_goal`, then:
     1. `state=run`.
-    2. send `buyback_reserve*(1-investment_reserve)*(1-fee)` to the `beneficiary`
-    3. send `buyback_reserve*(1-investment_reserve)*fee` to the `fee_collector`
-    4. update `buyback_reserve = investment_reserve * buyback_reserve`
+    2. send `(buyback_reserve-init_investors[beneficiary])*(1-investment_reserve)*(1-fee)` to the `beneficiary`
+    3. send `(buyback_reserve-init_investors[beneficiary])*(1-investment_reserve)*fee` to the `fee_collector`
+    4. update `buyback_reserve = investment_reserve * (buyback_reserve-init_investors[beneficiary])`
 
 #### D.1.b state = `run`
 
