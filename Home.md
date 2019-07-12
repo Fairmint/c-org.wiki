@@ -38,7 +38,7 @@ Struct Investor :
 	nb_locked: int128
 ```
 3. `investors`. A map with all investors using their address as a key.
-4. `init_investors`. A map with all investors in `init` state using `address` as a key and `amount` as value. This structure's purpose is to make sure that only investors can withdraw their money if `init_goal` is not reached.
+4. `init_investors`. A map with all investors in `init` state using `address` as a key and `amount` (in FSE) as value. This structure's purpose is to make sure that only investors can withdraw their money if `init_goal` is not reached.
 5. `authorized_transfers`. boolean matrix describing the allowed token transfers between investors `type`. It is a square matrix of order `n` with `n` being the number of different types of investors. This structure is updatable.
 6. `lockup_period`. Array of integers describing the lock-up periods per investor type. The array index is the investor `type` and the value is the lock-up period. This structure is updatable.
 
@@ -96,12 +96,13 @@ When in `init` state, every investor receives tokens for the same price until `i
 3. Add `x` to the investor's balance with `x=2*amount/(buy_slope*init_goal)`.
 4. Increase `total_supply` with `x` new FSEs.
 5. Add `amount` to the `buyback_reserve`.
-6. Save investor's total investment in `init_investors[address]+=amount`.
+6. Save investor's total investment in `init_investors[address]+=x`.
 7. If `total_supply - init_reserve >= init_goal`, then:
     1. `state=run`.
-    2. send `(buyback_reserve-init_investors[beneficiary])*(1-investment_reserve)*(1-fee)` to the `beneficiary`
-    3. send `(buyback_reserve-init_investors[beneficiary])*(1-investment_reserve)*fee` to the `fee_collector`
-    4. update `buyback_reserve = investment_reserve * (buyback_reserve-init_investors[beneficiary])`
+    2. calculate the amount `y` invested by the beneficiary during init with `y=init_investors[beneficiary]*buy_slope*init_goal/2`
+    3. send `(buyback_reserve-y)*(1-investment_reserve)*(1-fee)` to the `beneficiary`
+    4. send `(buyback_reserve-y)*(1-investment_reserve)*fee` to the `fee_collector`
+    5. update `buyback_reserve = investment_reserve * (buyback_reserve-y)`
 
 #### D.1.b state = `run`
 
