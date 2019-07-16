@@ -66,6 +66,8 @@ The contract will expose 2 functions: `buy` and `sell`.
 	    * `P1`=`market1.buy(amount-Z,minimum-P)`
     6. `transfer(P1+P2,to)`
 
+[/TO BE FINISHED ☝]
+
 ## Task and expections
 
 * Implement the trade-optimizer smart-contract in Solidity.
