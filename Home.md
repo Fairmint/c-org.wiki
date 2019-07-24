@@ -102,7 +102,7 @@ When in `init` state, every investor receives tokens for the same price until `i
     2. calculate the amount `y` invested by the beneficiary during init with `y=init_investors[beneficiary]*buy_slope*init_goal/2`
     3. send `(buyback_reserve-y)*(1-investment_reserve)*(1-fee)` to the `beneficiary`
     4. send `(buyback_reserve-y)*(1-investment_reserve)*fee` to the `fee_collector`
-    5. update `buyback_reserve = investment_reserve * (buyback_reserve-y)`
+    5. update `buyback_reserve = investment_reserve * (buyback_reserve-y) + y`
 
 #### D.1.b state = `run`
 
