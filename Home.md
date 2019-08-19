@@ -53,7 +53,7 @@ These variables are preset in the contract.
 3. `init_goal`. The initial fundraising goal (*expressed in FAIR*) to start the c-org. `0` means that there is no initial fundraising and the c-org immediately moves to `run` state.
 4. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FAIR.
 5. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`.
-6. `revenue_commitment`. The revenue commitment of the organization.
+6. `revenue_commitment`. The "on-chain" revenue commitment of the organization. If the organization has its revenues off-chain, `revenue_commitment` is set to `0`.
 
 #### C.2 updatable variables.
 
