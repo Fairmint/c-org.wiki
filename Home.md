@@ -113,7 +113,7 @@ When in `init` state, every investor receives tokens for the same price until `i
 5. Add `x` FAIRs to the investor's balance.
 6. Increase `total_supply` with `x` new FAIRs.
 7. If the investor is the `beneficiary`, then:
-    1. if `(x+investor_balance)/(total_supply+burnt_supply) >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*(total_supply+burnt_supply))` is called.
+    1. if `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply)` is called.
     2. the full `amount` is added to the `buyback_reserve`.
 8. If the investor is not the `beneficiary`, then:
     1. `investment_reserve*amount` is being added to the `buyback_reserve`
