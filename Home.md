@@ -147,9 +147,11 @@ In `init` state, the `minimum` parameter is ignored.
 2. Update investor's spendable balance with `updateSpendableBalance()`
 3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burnt_supply^2)/(2*(total_supply))` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply)^2)`.
 4. If `x < minimum` then the call fails.
-5. The investor receives `x` collateral value from the buyback reserve
-6. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
+5. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
+6. The investor receives `x` collateral value from the buyback reserve
 7. Substract `amount` FAIRs from `total_supply` to remove the sold FAIRs from the outstanding supply.
+8. if `balanceOf(beneficiary)/total_supply >= burn_threshold` then `burn(balanceOf(beneficiary)-(burn_threshold*total_supply)` is called.
+
 
 ##### updateSpendableBalance()
 
