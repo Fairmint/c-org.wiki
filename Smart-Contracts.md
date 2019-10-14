@@ -1,8 +1,8 @@
-> WIP
-
 # Smart Contracts
 
 This page will talk about working with the Fairmint smart contracts directly.
+
+> WIP
 
 ## Intro
 
