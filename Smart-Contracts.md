@@ -2,7 +2,7 @@
 
 This page will talk about working with the Fairmint smart contracts directly.
 
-> WIP
+> WIP - info on this page is NOT complete yet, check back soon.
 
 ## Intro
 
