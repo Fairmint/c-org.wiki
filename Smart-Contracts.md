@@ -1,14 +1,12 @@
-# Smart Contracts
-
 This page will talk about working with the Fairmint smart contracts directly.
 
 > WIP - info on this page is NOT complete yet, check back soon.
 
-## Intro
+# Intro
 
 Fairmint has a collection of smart contracts, centered around the `DecentralizedAutonomousTrust` or "DAT" for short.
 
-### Contracts
+## Contracts
 
  - DecentralizedAutonomousTrust: the primary contract tracking user balances and the org's buyback reserve.  
    > This contract acts like a standard ERC-20 token with additional features such as `buy` and `sell`.
@@ -21,7 +19,7 @@ Fairmint has a collection of smart contracts, centered around the `Decentralized
  - BigMath: a library supporting the DAT contract, enabling us to work with very large numbers.
    > This library is separate from the DAT contract in order to save space.  It's an implementation detail and you should never need to interact with it directly (we just need to set the address on deployment).
 
-### Actors
+## Actors
 
  - Beneficiary
  - Control
@@ -29,9 +27,9 @@ Fairmint has a collection of smart contracts, centered around the `Decentralized
  - Investor
  - ProxyAdmin
 
-## Process
+# Process
 
-### Deploy
+## Deploy
 
 - Deploy proxy admin
 - Deploy BigMath
@@ -44,29 +42,29 @@ Fairmint has a collection of smart contracts, centered around the `Decentralized
 - Call whitelist approve for team accounts (e.g. control/beneficiary)
 - Call DAT update config with remaining initialization info
 
-### Configure
+## Configure
 
 TODO
 
-### Upgrade
+## Upgrade
 
  - BigMath: swap
  - Whitelist: swap or upgrade
  - DAT: upgrade
 
-## Functions
+# Functions
 
-### DAT
+## DAT
 
  - All functions from the [https://github.com/ethereum/EIPs/blob/master/EIPS/eip-20.md](EIP-20), including the optional metadata.
    - `transfer` and `transferFrom` reach out to the Whitelist contract to approve the action
 
-## Events
+# Events
 
-### DAT
+## DAT
 
  - Both events from the [https://github.com/ethereum/EIPs/blob/master/EIPS/eip-20.md](EIP-20).
 
-### ERC-20 token currency events (if applicable)
+## ERC-20 token currency events (if applicable)
 
-### Whitelist events (if applicable)
+## Whitelist events (if applicable)
