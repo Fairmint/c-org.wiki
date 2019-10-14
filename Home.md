@@ -61,7 +61,7 @@ These variables are preset in the contract but can be altered under certain cond
 
 1. `control`. The address from which the updatable variables (see below) can be updated. Defaults to the contract deployer.
 2. `beneficiary`. The address of the beneficiary organization which receives the investments. Points to the wallet of the organization. Defaults to the contract deployer.
-3. `burn_threshold`. The percentage of the total supply of FAIR above which the FAIRs minted by the organization are automatically burnt. Defaults to `1` meaning that there is no automatic burn.
+3. `auto_burn`. Set if the FAIRs minted by the organization when it commits its revenues are automatically burnt (`1`) or not (`0`). Defaults to `0` meaning that there is no automatic burn.
 4. `jurisdiction`. The address of the [digital jurisdiction](https://blog.zeppelin.solutions/wyre-zeppelin-f22e85ba9ee2) used to verify investors compliance with KYC/AML laws.
 5. `accreditation`. The address of the digital jurisdiction used to verify US investors accreditation status. Important: This digital jurisdiction does not exists yet and needs to be setup.
 6. `us_investors`. Are US investors allowed to invest? Defaults to `0` ('no').
@@ -113,7 +113,7 @@ When in `init` state, every investor receives tokens for the same price until `i
 5. Add `x` FAIRs to the investor's balance.
 6. Increase `total_supply` with `x` new FAIRs.
 7. If the investor is the `beneficiary`, then:
-    1. if `(x+investor_balance)/total_supply >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*total_supply)` is called.
+    1. if `auto_burn==1` then `burn(x)` is called.
     2. the full `amount` is added to the `buyback_reserve`.
 8. If the investor is not the `beneficiary`, then:
     1. `investment_reserve*amount` is being added to the `buyback_reserve`
@@ -150,7 +150,6 @@ In `init` state, the `minimum` parameter is ignored.
 5. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
 6. The investor receives `x` collateral value from the buyback reserve
 7. Substract `amount` FAIRs from `total_supply` to remove the sold FAIRs from the outstanding supply.
-8. if `balanceOf(beneficiary)/total_supply >= burn_threshold` then `burn(balanceOf(beneficiary)-(burn_threshold*total_supply)` is called.
 
 
 ##### updateSpendableBalance()
@@ -184,6 +183,7 @@ Method called to [burn FAIR](https://github.com/c-org/whitepaper#burn). When `bu
 
 1. If `state != 'run'` then the function exits.
 2. Burn `amount` FAIRs by adding `amount` to `burnt_supply`.
+3. Substract `amount` from `total_supply`
 
 The `burn()` method fails during `init`, `close` and `cancel` states.
 
@@ -195,8 +195,9 @@ Method called to [pay the organization on-chain](https://github.com/c-org/whitep
 2. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
 3. Calculate `x` the number of newly issued FAIRs with `x=sqrt((2*revenue_commitment*amount/buy_slope)+(total_supply+burnt_supply)^2)-(total_supply+burnt_supply)`.
 4. If `to` is specified, then  if `to` is allowed to receive FAIRs,`x` FAIRs are added to the `to` address specified, otherwise the function fails. If `to` is *not* specified, `x` FAIRs are added to the `beneficiary`'s balance.
-5. If `(x+investor_balance)/(total_supply+burnt_supply) >= burn_threshold` then `burn((x+investor_balance)-(burn_threshold*(total_supply+burnt_supply))` is called.
-6. The `total_supply` is increased with `x` new FAIRs.
+5. The `total_supply` is increased with `x` new FAIRs.
+6. If `(auto_burn==1 && to==beneficiary)` then `burn(x)` is called.
+
 
 The `pay()` method fails during `init`, `close` and `cancel` states.
 
