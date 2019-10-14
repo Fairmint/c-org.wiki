@@ -10,7 +10,19 @@ Covers DAT, BigMath, Whitelist, etc
 
 ### Actors
 
-TODO
+ - Beneficiary
+ - Control
+ - FeeCollector
+ - Investor
+ - ProxyAdmin
+
+### Contracts
+
+ - DecentralizedAutonomousTrust
+ - BigMath
+ - Whitelist
+ - Proxy
+ - ProxyAdmin
 
 ## Process
 
