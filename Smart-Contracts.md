@@ -48,3 +48,9 @@ TODO
  - BigMath: swap
  - Whitelist: swap or upgrade
  - DAT: upgrade
+
+## Events
+
+ - DAT events
+ - ERC-20 token events (if applicable)
+ - Whitelist events (if applicable)
