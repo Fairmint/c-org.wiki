@@ -28,7 +28,16 @@ Covers DAT, BigMath, Whitelist, etc
 
 ### Deploy
 
-TODO
+- Deploy proxy admin
+- Deploy BigMath
+- Deploy DAT template
+- Deploy DAT proxy
+- Call DAT initialize
+- Deploy whitelist template
+- Deploy whitelist
+- Call whitelist initialize
+- Call whitelist approve for team accounts (e.g. control/beneficiary)
+- Call DAT update config with remaining initialization info
 
 ### Configure
 
@@ -36,4 +45,6 @@ TODO
 
 ### Upgrade
 
-TODO
+ - BigMath: swap
+ - Whitelist: swap or upgrade
+ - DAT: upgrade
