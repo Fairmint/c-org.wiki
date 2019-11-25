@@ -17,30 +17,7 @@ On a high-level, the contract acts as a state machine with 3 states:
 
 ### B. Structures
 
-1. `LockedFAIR`. Describe a locked FAIR (FAIR can have a lock-up period depending on the investor's juridiction and accredited status). It is a singly linked list with all the locked FAIR purchased by an investor.
-```
-Struct LockedFAIR :
-	expiration: timestamp
-	val: int128
-	next: timestamp
-```
-2. `Investor`. Describe an investor. The tail of the `LockedFAIR` chained list is saved in the `tail` variable and the number of locked FAIR is reflected in the `nb_locked` variable. An investor has a `type` attribute which characterizes the investor's legal profile. `type` should be interpreted and manipulated as a bit array.
-	* `bit1`. Is the investor accredited? 
-	* `bit2`. Is the investor part of ROW?
-	* `bit3`. Is the investor a US citizen?
-```
-Struct Investor :
-	sender: address
-	spendable: wei_value
-	type: int128
-	locked: map(timestamp, LockedFAIR)
-	tail: timestamp
-	nb_locked: int128
-```
-3. `investors`. A map with all investors using their address as a key.
-4. `init_investors`. A map with all investors in `init` state using `address` as a key and `amount` (in FAIR) as value. This structure's purpose is to make sure that only investors can withdraw their money if `init_goal` is not reached.
-5. `authorized_transfers`. boolean matrix describing the allowed token transfers between investors `type`. It is a square matrix of order `n` with `n` being the number of different types of investors. This structure is updatable.
-6. `lockup_period`. Array of integers describing the lock-up periods per investor type. The array index is the investor `type` and the value is the lock-up period. This structure is updatable.
+1. `init_investors`. A map with all investors in `init` state using `address` as a key and `amount` (in FAIR) as value. This structure's purpose is to make sure that only investors can withdraw their money if `init_goal` is not reached.
 
 ### C. Variables
 
@@ -62,14 +39,11 @@ These variables are preset in the contract but can be altered under certain cond
 1. `control`. The address from which the updatable variables (see below) can be updated. Defaults to the contract deployer.
 2. `beneficiary`. The address of the beneficiary organization which receives the investments. Points to the wallet of the organization. Defaults to the contract deployer.
 3. `auto_burn`. Set if the FAIRs minted by the organization when it commits its revenues are automatically burnt (`1`) or not (`0`). Defaults to `0` meaning that there is no automatic burn.
-4. `jurisdiction`. The address of the [digital jurisdiction](https://blog.zeppelin.solutions/wyre-zeppelin-f22e85ba9ee2) used to verify investors compliance with KYC/AML laws.
-5. `accreditation`. The address of the digital jurisdiction used to verify US investors accreditation status. Important: This digital jurisdiction does not exists yet and needs to be setup.
-6. `us_investors`. Are US investors allowed to invest? Defaults to `0` ('no').
-7. `non_accredited_us_investors`. Are non-accredited US investors allowed to invest? Defaults to `0` ('no').
-8. `fee`. The fee collected each time new FAIR are issued. Defaults to `0%`.
-9. `fee_collector`. The address where fees are sent. Defaults to the contract deployer.
-10. `min_investment`. The minimum investment accepted. Defaults to `100`.
-11. `locked_until`. The minimum date before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `locked_until` cannot be earlier than the previous `locked_until` and must be later than `now`.
+4. `fee`. The fee collected each time new FAIR are issued. Defaults to `0%`.
+5. `fee_collector`. The address where fees are sent. Defaults to the contract deployer.
+6. `min_investment`. The minimum investment accepted. Defaults to `100`.
+7. `locked_until`. The minimum date before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `locked_until` cannot be earlier than the previous `locked_until` and must be later than `now`.
+8. `whitelist` refers to the contracts in charge of enforcing the legal restrictions related to the c-org (lock-up periods, no flow-back, transfer restrictions etc...).  The contract referred by `whitelist` is modeled after the [ERC-1404](https://erc1404.org). Set whitelist to `0` if you don't want to enforce on-chain legal restrictions, we advise you to seek for legal advise before doing so. Just make sure you know what you're doing.
 
 #### C.3 calculated variables.
 
@@ -151,7 +125,6 @@ In `init` state, the `minimum` parameter is ignored.
 6. The investor receives `x` collateral value from the buyback reserve
 7. Substract `amount` FAIRs from `total_supply` to remove the sold FAIRs from the outstanding supply.
 
-
 ##### updateSpendableBalance()
 
 1. If `state!=close`, then loop through the investor's `lockedFAIR` to update the investor's `spendable` amount.
@@ -198,7 +171,6 @@ Method called to [pay the organization on-chain](https://github.com/c-org/whitep
 5. The `total_supply` is increased with `x` new FAIRs.
 6. If `(auto_burn==1 && to==beneficiary)` then `burn(x)` is called.
 
-
 The `pay()` method fails during `init`, `close` and `cancel` states.
 
 ### D.5 close()
@@ -213,14 +185,6 @@ Method called to close the c-org contract. To close the c-org contract, the `ben
     2. `state = 'close'`.
     3. substract `(total_supply^2 * buy_slope)/2 + burnt_supply*buy_slope*total_supply - buyback_reserve` from the balance of `beneficiary`.
     4. `buyback_reserve = (total_supply^2 * buy_slope)/2 + burnt_supply*buy_slope*total_supply`.
-
-## E. Compliance
-
-Issuers of FAIR may want to KYC investors so the c-org contract needs to be able to validate that an investment comes from a KYCed ethereum address. To do that, we plan on using the [TPL standard](https://tplprotocol.org) designed by Open Zeppelin in combination with the [YES token implemented by Wyre](https://blog.sendwyre.com/community-driven-on-chain-compliance-d334e0f5962b), both Wyre and Open Zeppelin recently announced the creation of a [digital jurisdiction](https://etherscan.io/address/0x00000000037790973600b70888431f463bce360d) to enable smart-contract to [identify US citizens who are complying with AML regulations](https://blog.zeppelin.solutions/wyre-zeppelin-f22e85ba9ee2).
-
-The c-org contract will leverage this digital jurisdiction to identify US investors and, depending on the issuer's needs, the c-org contract will leverage another digital jurisdiction setup by Fairmint that can identify accredited investors. The variables related to compliance are updatable.
-
-The c-org contract implements the newest [ERC777 token standard](https://eips.ethereum.org/EIPS/eip-777). A special attention should be given to the implementation of the `tokensReceived` and `tokensToSend` hook functions to prevent any reentrancy attack as was pointed out in the [uniswap code audit](https://medium.com/consensys-diligence/uniswap-audit-b90335ac007).
 
 ## F. Important disclaimer
 
