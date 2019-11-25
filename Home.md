@@ -43,7 +43,7 @@ These variables are preset in the contract but can be altered under certain cond
 5. `fee_collector`. The address where fees are sent. Defaults to the contract deployer.
 6. `min_investment`. The minimum investment accepted. Defaults to `100`.
 7. `locked_until`. The minimum date before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `locked_until` cannot be earlier than the previous `locked_until` and must be later than `now`.
-8. `whitelist` refers to the contracts in charge of enforcing the legal restrictions related to the c-org (lock-up periods, no flow-back, transfer restrictions etc...).  The contract referred by `whitelist` is modeled after the [ERC-1404](https://erc1404.org). Set whitelist to `0` if you don't want to enforce on-chain legal restrictions, we advise you to seek for legal advise before doing so. Just make sure you know what you're doing.
+8. `whitelist` refers to the contracts in charge of enforcing the legal restrictions related to the c-org (lock-up periods, no flow-back, transfer restrictions etc...).  The contract referred by `whitelist` is modeled after the [ERC-1404](https://erc1404.org) (with [one addition](https://github.com/Fairmint/c-org/blob/master/contracts/Whitelist.sol#L89)). Set whitelist to `0` if you don't want to enforce on-chain legal restrictions, we advise you to seek for legal advise before doing so. Just make sure you know what you're doing.
 
 #### C.3 calculated variables.
 
