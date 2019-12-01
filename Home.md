@@ -26,7 +26,7 @@ On a high-level, the contract acts as a state machine with 3 states:
 These variables are preset in the contract.
 
 1. `currency`. The address of the token used as reserve in the bonding curve (i.e. the DAI contract). Use `ETH` if `0`.
-2. `init_reserve`. The initial number of FAIR created at initialization for the `beneficiary`.
+2. `init_reserve`. The initial number of FAIR created at initialization for the `beneficiary`. Technically however, this variable is not a constant as we must always have `init_reserve>=total_supply+burnt_supply` which means that `init_reserve` will be automatically decreased to equal `total_supply+burnt_supply` in case `init_reserve>total_supply+burnt_supply` after an investor sells his FAIRs.
 3. `init_goal`. The initial fundraising goal (*expressed in FAIR*) to start the c-org. `0` means that there is no initial fundraising and the c-org immediately moves to `run` state.
 4. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FAIR.
 5. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`.
@@ -124,6 +124,7 @@ In `init` state, the `minimum` parameter is ignored.
 5. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
 6. The investor receives `x` collateral value from the buyback reserve
 7. Substract `amount` FAIRs from `total_supply` to remove the sold FAIRs from the outstanding supply.
+8. If `init_reserve>total_supply+burnt_supply` then set `init_reserve=total_supply+burnt_supply`
 
 ##### updateSpendableBalance()
 
