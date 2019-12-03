@@ -62,11 +62,13 @@ Method called to [buy FAIR](https://github.com/c-org/whitepaper#buy). When `buy(
 
 #### D.1.a state = `init`
 
-When in `init` state, every investor receives tokens for the same price until `init_goal` is reached. `beneficiary` is the only one allowed to `transfer()` FAIRs from `init_reserve` if any (ideally using vesting schedules). The investor is the caller or `to` if specified.
+When in `init` state, every investor receives tokens for the same price until `init_goal` is reached. `beneficiary` is the only one allowed to `transfer()` FAIRs from `init_reserve` if any (ideally using vesting schedules). The investor is the caller or `to` if specified. Note that `minimum` is discarded in `init` state.
 
-0. If `amount > (buy_slope*init_goal^2)/2` then the function exits.
-1. If investor is not allowed to buy FAIR (see compliance below), then the function exits.
-2. If `amount < min_investment`, then the function exits.
+0. If investor is not allowed to buy FAIR (see compliance below), then the function exits.
+1. If `amount < min_investment`, then the function exits.
+2. If `amount > (buy_slope*(init_goal^2-(total_supply-init_reserve)^2)/2` then
+   2.1 `next_buy=amount - (buy_slope*(init_goal^2-(total_supply-init_reserve)^2)/2`
+   2.1 `amount=amount - next_buy`
 3. Add `x` to the investor's balance with `x=2*amount/(buy_slope*init_goal)`.
 4. Increase `total_supply` with `x` new FAIRs.
 5. Add `amount` to the `buyback_reserve`.
@@ -77,6 +79,7 @@ When in `init` state, every investor receives tokens for the same price until `i
     3. send `(buyback_reserve-y)*(1-investment_reserve)*(1-fee)` to the `beneficiary`
     4. send `(buyback_reserve-y)*(1-investment_reserve)*fee` to the `fee_collector`
     5. update `buyback_reserve = investment_reserve * (buyback_reserve-y) + y`
+8. if next_buy>0 then self.buy(next_buy,minimum,to)
 
 #### D.1.b state = `run`
 
