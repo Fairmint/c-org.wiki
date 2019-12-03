@@ -69,8 +69,8 @@ When in `init` state, every investor receives tokens for the same price until `i
 2. If `amount > (buy_slope*(init_goal^2-(total_supply-init_reserve)^2)/2` then
       1. `next_amount=amount - (buy_slope*(init_goal^2-(total_supply-init_reserve)^2)/2`
       2. `amount=amount - next_amount`
-3. Add `x` to the investor's balance with `x=2*amount/(buy_slope*init_goal)`.
-4. if next_amount>0 then `x=x+(2*next_amount/buy_slope)+(init_goal+burnt_supply-init_reserve)^2)^(1/2)-(init_goal+burnt_supply-init_reserve)`
+3. if `next_amount>0` then `additional_tokens=(2*next_amount/buy_slope)+(init_goal+burnt_supply-init_reserve)^2)^(1/2)-(init_goal+burnt_supply-init_reserve)` else `additional_tokens=0`
+4. Add `x` to the investor's balance with `x=2*amount/(buy_slope*init_goal)+additional_tokens`.
 4. Increase `total_supply` with `x` new FAIRs.
 5. Add `amount` to the `buyback_reserve`.
 6. Save investor's total investment in `init_investors[address]+=x`.
