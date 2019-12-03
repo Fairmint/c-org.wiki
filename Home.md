@@ -118,18 +118,12 @@ In `init` state, the `minimum` parameter is ignored.
 
 0. If `address == beneficiary`, then the function exits.
 1. If `init_goal=0 && buyback_reserve=0`, then the function exits.
-2. Update investor's spendable balance with `updateSpendableBalance()`
-3. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burnt_supply^2)/(2*(total_supply))` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply)^2)`.
-4. If `x < minimum` then the call fails.
-5. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
-6. The investor receives `x` collateral value from the buyback reserve
-7. Substract `amount` FAIRs from `total_supply` to remove the sold FAIRs from the outstanding supply.
-8. If `init_reserve>total_supply+burnt_supply` then set `init_reserve=total_supply+burnt_supply`
-
-##### updateSpendableBalance()
-
-1. If `state!=close`, then loop through the investor's `lockedFAIR` to update the investor's `spendable` amount.
-2. If `state==close`, then make every locked FAIR of the investor's spendable.
+2. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burnt_supply^2)/(2*(total_supply))` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply)^2)`.
+3. If `x < minimum` then the call fails.
+4. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
+5. The investor receives `x` collateral value from the buyback reserve
+6. Substract `amount` FAIRs from `total_supply` to remove the sold FAIRs from the outstanding supply.
+7. If `init_reserve>total_supply+burnt_supply` then set `init_reserve=total_supply+burnt_supply`
 
 #### D.2.c state = `close`
 
