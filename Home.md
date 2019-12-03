@@ -120,7 +120,7 @@ In `init` state, the `minimum` parameter is ignored.
 1. If `init_goal=0 && buyback_reserve=0`, then the function exits.
 2. The collateral value `x` that the investor should receive from the buyback reserve is calculated with `x=(total_supply+burnt_supply)*amount*sell_slope-((sell_slope*amount^2)/2)+(sell_slope*amount*burnt_supply^2)/(2*(total_supply))` with `sell_slope=(2*buyback_reserve)/((total_supply+burnt_supply)^2)`.
 3. If `x < minimum` then the call fails.
-4. `amount` is being substracted from the investor's spendable balance if it is superior or equal to `amount`. Otherwise the call fails.
+4. `amount` is being substracted from the investor's balance if it is superior or equal to `amount`. Otherwise the call fails.
 5. The investor receives `x` collateral value from the buyback reserve
 6. Substract `amount` FAIRs from `total_supply` to remove the sold FAIRs from the outstanding supply.
 7. If `init_reserve>total_supply+burnt_supply` then set `init_reserve=total_supply+burnt_supply`
@@ -129,10 +129,9 @@ In `init` state, the `minimum` parameter is ignored.
 
 In `close` state, the `minimum` parameter is ignored.
 
-1. Update investor's spendable balance with `updateSpendableBalance()`
-2. `amount` is being substracted from the investor's balance if their balance is superior or equal to `amount`. Otherwise the call fails.
-3. The investor receives `x` collateral value from the buyback reserve with `x=buyback_reserve*amount/total_supply`.
-4. Substract `amount` FAIRs from `total_supply` to remove the sold FAIRs from the outstanding supply.
+1. `amount` is being substracted from the investor's balance if their balance is superior or equal to `amount`. Otherwise the call fails.
+2. The investor receives `x` collateral value from the buyback reserve with `x=buyback_reserve*amount/total_supply`.
+3. Substract `amount` FAIRs from `total_supply` to remove the sold FAIRs from the outstanding supply.
 
 #### D.2.d state = `cancel`
 
