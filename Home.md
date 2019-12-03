@@ -67,8 +67,8 @@ When in `init` state, every investor receives tokens for the same price until `i
 0. If investor is not allowed to buy FAIR (see compliance below), then the function exits.
 1. If `amount < min_investment`, then the function exits.
 2. If `amount > (buy_slope*(init_goal^2-(total_supply-init_reserve)^2)/2` then
-   2.1 `next_buy=amount - (buy_slope*(init_goal^2-(total_supply-init_reserve)^2)/2`
-   2.1 `amount=amount - next_buy`
+      1. `next_buy=amount - (buy_slope*(init_goal^2-(total_supply-init_reserve)^2)/2`
+      2. `amount=amount - next_buy`
 3. Add `x` to the investor's balance with `x=2*amount/(buy_slope*init_goal)`.
 4. Increase `total_supply` with `x` new FAIRs.
 5. Add `amount` to the `buyback_reserve`.
