@@ -1,4 +1,5 @@
 # Continuous Organization smart-contracts specification
+*Version 1.0* - *Last updated: Dec 6th 2019*
 
 ## Abstract
 
