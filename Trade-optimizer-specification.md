@@ -1,4 +1,5 @@
 # Trade optimizer specification
+*Status: DRAFT*
 
 ## Context
 
