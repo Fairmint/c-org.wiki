@@ -1,4 +1,4 @@
-# On-chain transfer restrictions
+# Whitelist contract specifications
 *Status: DRAFT*
 
 As the c-org contract issues securities, it is important that transfer restrictions can be enforced on-chain. To do so, we're using a `whitelist` contract following (but not fully implementing) the [ERC 1404](https://github.com/ethereum/EIPs/issues/1404) that defines the `detectTransferRestriction()` method.
