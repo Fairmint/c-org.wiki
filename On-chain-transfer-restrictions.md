@@ -73,7 +73,7 @@ And then when there is a sell or transfer:
 2. `total_tokens_locked` is updated by substracting `tokens_expired` from it.
 3. if the number of tokens of the account minus the number of tokens sold (or transferred) is inferior to `total_tokens_locked` then the operation is aborted else, it can move forward.
 
-## pay()
+### pay()
 
 If a customer is KYCed and decides to pay on-chain using the `pay()` method of the c-org contract, he/she can decide to receive the FAIRs minted by his/her transaction. These FAIRs are also subject to the same transfer restrictions as `buy()`. So what as been described for `buy()` applies for `pay()` as well.
 
