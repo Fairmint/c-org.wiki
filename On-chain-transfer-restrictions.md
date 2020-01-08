@@ -11,7 +11,8 @@ We care about:
 1. preventing non KYCed addresses from buying FAIRs
 2. preventing KYCed addresses to be able to buy before a certain date.
 3. preventing KYCed addresses from selling or transferring more FAIRs than what they have currently under locked-up
-and we should have a different rule for a buy/sell from the c-org vs a buy/sell from uniswap:
+
+We should have a different rule for a buy/sell from the c-org vs a buy/sell from uniswap:
 1. buying and selling from the c-org is where those above restrictions apply
 2. buying from uniswap is not attached to any restriction other than being KYCed
 3. selling to uniswap is not attached to any restriction other than being KYCed
