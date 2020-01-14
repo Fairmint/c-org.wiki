@@ -15,6 +15,11 @@ We should have a different rule for a buy/sell from the c-org vs a buy/sell from
 2. buying from the DAMM is not attached to any restriction other than being KYCed
 3. selling to the DAMM is not attached to any restriction other than being KYCed
 
+## Operators
+
+The whitelist contract features an operator role. The contract owner can add or remove operators. Any operator can update kyc entries.
+This features is particularly useful to let trusted third party (like trusted exchanges), register their KYCed users.
+
 ## Data structures
 
 ### Cross-jurisdictions transfers: `jurisdictions` table
