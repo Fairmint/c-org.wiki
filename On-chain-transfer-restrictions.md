@@ -3,18 +3,6 @@ v0.9
 
 As the c-org contract issues securities, it is important that transfer restrictions can be enforced on-chain. To do so, we're using a `whitelist` contract that implements the [ERC 1404](https://github.com/ethereum/EIPs/issues/1404) and its `detectTransferRestriction()` method to which we're adding some methods necessary to meet Fairmint's needs.
 
-## General overview
-
-We care about:
-1. preventing non KYCed addresses from buying FAIRs
-2. preventing KYCed addresses to be able to buy before a certain date.
-3. preventing KYCed addresses from selling or transferring more FAIRs than what they have currently under locked-up
-
-We should have a different rule for a buy/sell from the c-org vs a buy/sell from a DAMM (a Decentralized Automated Market Maker like uniswap):
-1. buying and selling from the c-org is where those above restrictions apply
-2. buying from the DAMM is not attached to any restriction other than being KYCed
-3. selling to the DAMM is not attached to any restriction other than being KYCed
-
 ## Operators
 
 The whitelist contract features an operator role. The contract owner can add or remove operators. Any operator can update kyc entries.
@@ -81,30 +69,28 @@ It's important to note that an allowed transfer from jurisdiction A to jurisdict
 
 ### KYC: `authorized` map
 
-Only KYCed investors can interact with the c-org contract. An `authorized` map of KYCed ethereum addresses is being maintained. Everytime a new investor successfully passes KYC, he/she is added to the `authorized` map with the following informations: `[jurisdiction_id,lockup_length,total_tokens_locked,start_pointer,end_pointer]`
+Only KYCed investors can interact with the c-org contract. An `authorized` map of KYCed ethereum addresses is being maintained. Everytime a new investor successfully passes KYC, he/she is added to the `authorized` map with the following informations: `[jurisdiction_id,total_tokens_locked,start_pointer,end_pointer]`
 1. `jurisdiction_id` is the jurisdiction of the investor (cf jurisdictions above)
-2. `lockup_length` is the lockup time (in months) he needs to comply to in his jurisdiction
-3. `total_tokens_locked` is the total number of tokens locked at the time of last token purchase
-4. `start_pointer` is a pointer to the first entry in the `lockup` map to lookup.
-5. `end_pointer` is a pointer to the last entry in the `lockup` map to lookup. `end_pointer=0` means that there is not entry in the `lockup` table.
+2. `total_tokens_locked` is the total number of tokens locked at the time of last token purchase
+3. `start_pointer` is a pointer to the first entry in the `lockup` map to lookup.
+4. `end_pointer` is a pointer to the last entry in the `lockup` map to lookup. `end_pointer=0` means that there is not entry in the `lockup` table.
 
 Example:
 ```
 authorized: {
-    `0x873dfbf899d6f74f6d9d21a05b7d80da792f7692`: [3,12,0,0,0],
-    `0x923dfbf899d6f74f6d9d21a05b7d80da792a5230`: [3,6,12234,0,5],
-    `0x112lopf899d6f74f6d9d21a05b7d80da792x7651`: [2,0,0,0,0]
+    `0x873dfbf899d6f74f6d9d21a05b7d80da792f7692`: [3,0,0,0],
+    `0x923dfbf899d6f74f6d9d21a05b7d80da792a5230`: [3,12234,0,5],
+    `0x112lopf899d6f74f6d9d21a05b7d80da792x7651`: [2,0,0,0]
 }
 ```
 In the above example:
-* the first account belongs to an accredited investor who must observe a `12` months lockup period but has not yet bought any tokens.
+* the first account belongs to an accredited investor who must observe a `12` months lockup period (as can be seen in the `lockup_length` table) but has not yet bought any tokens.
 * the second account belongs to an accredited investor who must observe a `6` months lockup period and had `12234` tokens locked at the time of his last token purchase. Start entry in this investor's `lockup` map is `0` and last entry in the `lockup` map is `5`.
 * the third account belongs to a non-accredited investor
 
 #### Associated methods
 
-* `approve(address, jurisdiction_id, lockup_length)`. Calling `approve()` registers an ethereum address in the whitelist contract. It does so by adding an entry in the `authorized` map with the `jurisdiction_id` and the `lockup_length` to be used for this address.
-* `updateAddress(address, jurisdiction_id, lockup_length)`. Updates the address `jurisdiction_id` and/or `lockup_length`.
+* `approve(address, jurisdiction_id, lockup_length)`. Calling `approve()` registers or updates an ethereum address in the whitelist contract. It does so by adding or updating an entry in the `authorized` map with the `jurisdiction_id` and the `lockup_length` to be used for this address.
 
 ### Transfer restrictions: `lockup` map
 
@@ -125,6 +111,7 @@ lockup: {
 #### Associated methods
 
 * `addLockup(address,lockup_expiration_date,nb_tokens_locked)`. Allows whitelist operators to add token lockups manually. Note that: this method should also take care of updating the `start_pointer` and `end_pointer` if necessary.
+* `processLockups(address,start,end,max)`. Allows to process / clean the lockup table of the `address` account with a maximum iteration limit. This function is useful if a lockup table becomes too big to be processed in one go.
 
 ## Business logic
 
