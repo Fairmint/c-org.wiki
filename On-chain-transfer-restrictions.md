@@ -16,48 +16,88 @@ A jurisdiction is defined as a category with specific legal rules to which an in
 
 For this smart-contract, we'll follow the following convention for our list of jurisdictions:
 ```
-{
-    0 => "Not KYCed",
-    1 => "Rest Of the World (ROW)",
-    2 => "US non-accredited",
-    3 => "US accredited",
-    4 => "France"
+jurisdictions = {
+    0 => "DAT",
+    1 => "Not KYCed"
+    2 => "Rest Of the World (ROW)",
+    3 => "US non-accredited",
+    4 => "US accredited",
+    5 => "France",
+    6 => "Uniswap"
 }
 ```
 To each jurisdiction, corresponds a `lockup_length` which is the lock-up time imposed by the jurisdiction after purchasing a FAIR token. In our case, to start, we'll impose the US securities law rules to every investor, so we have the following `lockup_length` table:
 ```
 lockup_length = {
     0 => 0,
-    1 => 12,
-    2 => 12,
-    3 => 12,
-    4 => 12
+    1 => 0,
+    2 => 365*24*3600, // 1y expressed in seconds
+    3 => 365*24*3600, // 1y expressed in seconds
+    4 => 365*24*3600, // 1y expressed in seconds
+    5 => 365*24*3600 // 1y expressed in seconds
+    6 => 0
 }
 ```
-Likewise, each jurisdiction has tranfer rules against every other jurisdiction. So we define `jurisdiction_flows`, a matrix of bits that explicitely tells which transfers are allowed and which transfers are prohibited for each jurisdiction.
+Likewise, each jurisdiction has tranfer rules against every other jurisdiction. So we define `jurisdiction_flows`, a map of map that explicitely tells which transfers are allowed and which transfers are prohibited for each jurisdiction.
 ```
-jurisdictions_flows = [
-    0 0 0 0 0 # not-kyced / default value
-    0 1 1 1 1 # ROW
-    0 1 1 1 1 # US non-accredited
-    0 1 1 1 1 # US accredited
-    0 1 1 1 1 # France
-]
-```
-Technically, this structure will be stored as an array of integers:
-```
-jurisdictions_flows = [0,14,14,14]
-```
-So, concretely, when the contract needs to verify if a US non-accredited investor can sell its tokens to a US accredited investor, it can test it using a bitmask:
-```
-can_transfer=((jurisdictions_flows[from_jurisdiction_id] & (1 << to_jurisdiction_id)) > 0)
-```
-which, with the present example, would give:
-```
-can_transfer=((jurisdictions_flows[2] & (1 << 3)) > 0)
-can_transfer=((14 & 8) > 0)
-can_transfer=(8 > 0)
-can_transfer=true
+jurisdictions_flows = {
+    0: { // DAT
+        1: false, // DAT cannot send tokens to non-KYCed users
+        2: true, // DAT can send tokens to ROW users
+        3: false, // DAT cannot send tokens to non-accredited US users (they can't buy)
+        4: true, // DAT can send tokens to accredited US users
+        5: true, // DAT can send tokens to french users
+        6: true // DAT can send tokens to Uniswap
+    },
+    1: { // non-KYC-ed
+        0: false, // A non-KYCed users cannot send tokens to the DAT
+        2: false, // A non-KYCed users cannot send tokens to ROW users
+        3: false, // A non-KYCed users cannot send tokens to US non-accredited users
+        4: false, // A non-KYCed users cannot send tokens to US accredited users
+        5: false, // A non-KYCed users cannot send tokens to french users
+        6: false // A non-KYCed users cannot send tokens to Uniswap
+    },
+    2: { // ROW
+        0: true, // ROW can send tokens to the DAT
+        1: false, // ROW cannot send tokens to not KYC-ed users
+        3: false, // ROW cannot send tokens to non-accredited US users
+        4: true, // ROW can send tokens to accredited US users
+        5: true, // ROW can send tokens to french users
+        6: true // ROW can send tokens to Uniswap
+    },
+    3: { // US non-accredited
+        0: true, // US non-accredited can send tokens to the DAT (they can sell)
+        1: false, // US non-accredited cannot send tokens to non-KYCed users
+        2: true, // US non-accredited can send tokens to ROW users
+        4: true, // US non-accredited can send tokens to accredited US users
+        5: true, // US non-accredited can send tokens to french users
+        6: true // US non-accredited can send tokens to Uniswap
+    },
+    4: { // accredited US users
+        0: true, // US accredited users can send tokens to the DAT
+        1: false, // US accredited users cannot send tokens to non-KYCed users
+        2: true, // US accredited users can send tokens to ROW users
+        3: true, // US accredited users can send tokens to US non-accredited users (after lockup period is expired)
+        5: true, // US accredited users can send tokens to french users
+        6: true // US accredited users can send tokens to Uniswap
+    },
+    5: { // French users
+        0: true, // French users can send tokens to the DAT
+        1: false, // French users cannot send tokens to non-KYCed users
+        2: true, // French users can send tokens to ROW users
+        3: false, // French users cannot send tokens to non-accredited US users
+        4: true, // French users can send tokens to accredited US users
+        6: true, // French users can send tokens to Uniswap
+    },
+    6: { // Uniswap
+        0: true, // Uniswap can send tokens to the DAT
+        1: false, // Uniswap cannot send tokens to non-KYCed users
+        2: true, // Uniswap can send tokens to ROW users
+        3: true, // Uniswap can send tokens to non-accredited US users
+        4: true, // Uniswap can send tokens to accredited US users
+        5: true, // Uniswap can send tokens to french users
+    }
+}
 ```
 
 It's important to note that an allowed transfer from jurisdiction A to jurisdiction B can only be performed if the lock-up period for the tokens being sent has expired.
@@ -65,12 +105,13 @@ It's important to note that an allowed transfer from jurisdiction A to jurisdict
 #### Associated methods
 
 * `updateLockupLength(jurisdiction_id,lockup_length)` to update a the lockup length of a given jurisdiction or to register the lockup length of a new jurisdiction
-* `updateJurisdictionsFlows(jurisdictionsFlows)` to update the current `jurisdictions_flows` matrix.
+* `updateJurisdictionsFlows(jurisdinction_from,jurisdiction_to,accepted)` to update the current `jurisdictions_flows` matrix.
 
 ### KYC: `authorized` map
 
 Only KYCed investors can interact with the c-org contract. An `authorized` map of KYCed ethereum addresses is being maintained. Everytime a new investor successfully passes KYC, he/she is added to the `authorized` map with the following informations: `[jurisdiction_id,total_tokens_locked,start_pointer,end_pointer]`
 1. `jurisdiction_id` is the jurisdiction of the investor (cf jurisdictions above)
+2. `user_id` is the user id of the investor, which defaults as the first ethereum address he approves
 2. `total_tokens_locked` is the total number of tokens locked at the time of last token purchase
 3. `start_pointer` is a pointer to the first entry in the `lockup` map to lookup.
 4. `end_pointer` is a pointer to the last entry in the `lockup` map to lookup. `end_pointer=0` means that there is not entry in the `lockup` table.
@@ -78,9 +119,9 @@ Only KYCed investors can interact with the c-org contract. An `authorized` map o
 Example:
 ```
 authorized: {
-    `0x873dfbf899d6f74f6d9d21a05b7d80da792f7692`: [3,0,0,0],
-    `0x923dfbf899d6f74f6d9d21a05b7d80da792a5230`: [3,12234,0,5],
-    `0x112lopf899d6f74f6d9d21a05b7d80da792x7651`: [2,0,0,0]
+    `0x873dfbf899d6f74f6d9d21a05b7d80da792f7692`: [3,`0x873dfbf899d6f74f6d9d21a05b7d80da792f7692`,0,0,0],
+    `0x923dfbf899d6f74f6d9d21a05b7d80da792a5230`: [3,`0x923dfbf899d6f74f6d9d21a05b7d80da792a5230`,12234,0,5],
+    `0x112lopf899d6f74f6d9d21a05b7d80da792x7651`: [2,`0x112lopf899d6f74f6d9d21a05b7d80da792x7651`,0,0,0]
 }
 ```
 In the above example:
@@ -90,11 +131,20 @@ In the above example:
 
 #### Associated methods
 
-* `approve(address, jurisdiction_id, lockup_length)`. Calling `approve()` registers or updates an ethereum address in the whitelist contract. It does so by adding or updating an entry in the `authorized` map with the `jurisdiction_id` and the `lockup_length` to be used for this address.
+* `approve(address, jurisdiction_id,user_id)`. Calling `approve()` registers or updates an ethereum address in the whitelist contract. It does so by adding or updating an entry in the `authorized` map with the `jurisdiction_id` and the `user_id` specified in parameters.
 
 ### Transfer restrictions: `lockup` map
 
-The `lockup` map registers the actual purchases of FAIRs and their associated lockup expiration date in the form `[lockup_expiration_date,nb_tokens_locked]`. Example:
+The `lockup` map registers the actual purchases of tokens and their associated lockup expiration date in the form `[lockup_expiration_date,nb_tokens_locked]`:
+```
+user_id: {
+    1: [lockup_expiration_date,nb_tokens_locked],
+    2: [lockup_expiration_date,nb_tokens_locked],
+    n: [lockup_expiration_date,nb_tokens_locked]
+}
+```
+
+Example:
 ```
 lockup: {
     `0x923dfbf899d6f74f6d9d21a05b7d80da792a5230`: {
@@ -110,8 +160,9 @@ lockup: {
 
 #### Associated methods
 
-* `addLockup(address,lockup_expiration_date,nb_tokens_locked)`. Allows whitelist operators to add token lockups manually. Note that: this method should also take care of updating the `start_pointer` and `end_pointer` if necessary.
-* `processLockups(address,start,end,max)`. Allows to process / clean the lockup table of the `address` account with a maximum iteration limit. This function is useful if a lockup table becomes too big to be processed in one go.
+* `addLockup(address,lockup_expiration_date,nb_tokens_locked)`. Allows whitelist operators to add token lockups manually. Note that: this method should also take care of updating the `end_pointer` if necessary.
+* `getLockup(adresss,lockup_entry)` returns `[expiration,count]`
+* `processLockups(address,start,end)`. Allows to process / clean the lockup table of the `address` account. This function is useful if a lockup table becomes too big to be processed in one go.
 
 ## Business logic
 
