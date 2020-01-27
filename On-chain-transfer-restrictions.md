@@ -17,8 +17,8 @@ A jurisdiction is defined as a category with specific legal rules to which an in
 For this smart-contract, we'll follow the following convention for our list of jurisdictions:
 ```
 jurisdictions = {
-    0 => "DAT",
-    1 => "Not KYCed"
+    0 => "Not KYCed",
+    1 => "DAT",
     2 => "Rest Of the World (ROW)",
     3 => "US non-accredited",
     4 => "US accredited",
