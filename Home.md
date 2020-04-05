@@ -168,7 +168,7 @@ Method called to [pay the organization on-chain](https://github.com/c-org/whitep
 1. If `state != 'run'` then the function exits.
 2. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
 3. Calculate `x` the number of newly issued FAIRs with `x=sqrt((2*revenue_commitment*amount/buy_slope)+(total_supply+burnt_supply)^2)-(total_supply+burnt_supply)`.
-4. If `to` is specified, then  if `to` is allowed to receive FAIRs,`x` FAIRs are added to the `to` address specified, otherwise the function fails. If `to` is *not* specified, `x` FAIRs are added to the `beneficiary`'s balance.
+4. If `to` is specified and  if `to` is allowed to receive FAIRs and if `override_pay_to=0`, then `x` FAIRs are added to the `to` address specified, otherwise, if `override_pay_to!=0` then `x` FAIRs are added to the `override_pay_to` address, otherwise the function fails. If `to` is *not* specified, `x` FAIRs are added to the `beneficiary`'s balance.
 5. The `total_supply` is increased with `x` new FAIRs.
 6. If `(auto_burn==1 && to==beneficiary)` then `burn(x)` is called.
 
