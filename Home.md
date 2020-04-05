@@ -1,5 +1,5 @@
 # Continuous Organization smart-contracts specification
-*Version 1.0* - *Last updated: Dec 6th 2019*
+*Version 1.0.1* - *Last updated: Apr 5th 2020*
 
 ## Abstract
 
@@ -22,15 +22,17 @@ On a high-level, the contract acts as a state machine with 3 states:
 
 ### C. Variables
 
-#### C.1 constant variables
+#### C.1 constants
 
-These variables are preset in the contract.
+These constants are preset in the contract.
 
 1. `currency`. The address of the token used as reserve in the bonding curve (i.e. the DAI contract). Use `ETH` if `0`.
 2. `init_reserve`. The initial number of FAIR created at initialization for the `beneficiary`. Technically however, this variable is not a constant as we must always have `init_reserve>=total_supply+burnt_supply` which means that `init_reserve` will be automatically decreased to equal `total_supply+burnt_supply` in case `init_reserve>total_supply+burnt_supply` after an investor sells his FAIRs.
 3. `init_goal`. The initial fundraising goal (*expressed in FAIR*) to start the c-org. `0` means that there is no initial fundraising and the c-org immediately moves to `run` state.
 4. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FAIR.
 5. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`.
+6. `setup_fee`. The success fee that will be earned by `setup_fee_recipient` as soon as `init_goal` is reached.
+7. `setup_fee_recipient`. The recipient of the `setup_fee` once `init_goal` is reached.
 
 #### C.2 updatable variables.
 
@@ -45,6 +47,7 @@ These variables are preset in the contract but can be altered under certain cond
 7. `locked_until`. The minimum date before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `locked_until` cannot be earlier than the previous `locked_until` and must be later than `now`.
 8. `whitelist` refers to the contracts in charge of enforcing the legal restrictions related to the c-org (lock-up periods, no flow-back, transfer restrictions etc...).  The contract referred by `whitelist` is modeled after the [ERC-1404](https://erc1404.org) (with [one addition](https://github.com/Fairmint/c-org/blob/master/contracts/Whitelist.sol#L89)). Set whitelist to `0` if you don't want to enforce on-chain legal restrictions, we advise you to seek for legal advise before doing so. Just make sure you know what you're doing.
 9. `revenue_commitment`. The "on-chain" revenue commitment of the organization. If the organization has its revenues off-chain, `revenue_commitment` is set to `0`. To protect investors, it is important to note that the revenue commitment can be increased but can never be decreased.
+10. `override_pay_to`. The address to which tokens minted by the `pay()` function should be sent in case the caller of `pay()` used the `to` parameter. If `override_pay_to=0` then tokens will be sent to the `to` address, otherwise tokens will be sent to `override_pay_to` address.
 
 #### C.3 calculated variables.
 
