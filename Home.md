@@ -31,7 +31,7 @@ These constants are preset in the contract.
 3. `init_goal`. The initial fundraising goal (*expressed in FAIR*) to start the c-org. `0` means that there is no initial fundraising and the c-org immediately moves to `run` state.
 4. `buy_slope`. The buy slope of the bonding curve. Does not affect the financial model, only the granularity of FAIR.
 5. `investment_reserve`. The investment reserve of the c-org. Defines the percentage of the value invested that is automatically funneled and held into the `buyback_reserve`.
-6. `setup_fee`. The success fee (*expressed in `currency`*) that will be earned by `setup_fee_recipient` as soon as `init_goal` is reached. We must have `setup_fee <= init_goal`.
+6. `setup_fee`. The success fee (*expressed in `currency`*) that will be earned by `setup_fee_recipient` as soon as `init_goal` is reached. We must have `setup_fee <= buy_slope*init_goal^(2)/2`.
 7. `setup_fee_recipient`. The recipient of the `setup_fee` once `init_goal` is reached.
 
 #### C.2 updatable variables.
