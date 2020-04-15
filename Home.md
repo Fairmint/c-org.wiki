@@ -1,5 +1,5 @@
 # Continuous Organization smart-contracts specification
-*Version 1.0.1* - *Last updated: Apr 5th 2020*
+*Version 1.0.2* - *Last updated: Apr 15th 2020*
 
 ## Abstract
 
@@ -60,9 +60,9 @@ These variables are the result of a calculation based on other variables. A key 
 
 ## D. Methods
 
-### D.1 buy(amount, minimum, to)
+### D.1 buy(amount, minimum, to, mint)
 
-Method called to [buy FAIR](https://github.com/c-org/whitepaper#buy). When `buy()` is called:
+Method called to [buy FAIR](https://github.com/c-org/whitepaper#buy). `mint` is optional and defaults to `true`. When `buy()` is called:
 
 #### D.1.a state = `init`
 
@@ -96,15 +96,17 @@ When in `init` state, every investor receives tokens for the same price until `i
 2. If `amount < min_investment`, then the function exits.
 3. Calculate the number of FAIR `x` that the investor should receive for his investment with `x=sqrt((2*amount/buy_slope)+(total_supply-init_reserve+burnt_supply)^2)-(total_supply-init_reserve+burnt_supply)`.
 4. If `x < minimum` then the call fails. This is a protection against large price movements and front-running attacks.
-5. Add `x` FAIRs to the investor's balance.
-6. Increase `total_supply` with `x` new FAIRs.
 7. If the investor is the `beneficiary`, then:
-    1. if `auto_burn==1` then `burn(x)` is called.
+    1. if `mint==true` then:
+        1. Add `x` FAIRs to the investor's balance.
+        2. Increase `total_supply` with `x` new FAIRs.
     2. the full `amount` is added to the `buyback_reserve`.
 8. If the investor is not the `beneficiary`, then:
-    1. `investment_reserve*amount` is being added to the `buyback_reserve`
-    2. `(1-investment_reserve)*amount*(1-fee)` is being transfered to `beneficiary`.
-    3. `(1-investment_reserve)*amount*fee` is being sent to `fee_collector`
+    1. Add `x` FAIRs to the investor's balance.
+    2. Increase `total_supply` with `x` new FAIRs.
+    3. `investment_reserve*amount` is being added to the `buyback_reserve`
+    4. `(1-investment_reserve)*amount*(1-fee)` is being transfered to `beneficiary`.
+    5. `(1-investment_reserve)*amount*fee` is being sent to `fee_collector`
 
 #### D.1.b state = `close`
 
