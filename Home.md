@@ -46,7 +46,6 @@ These variables are preset in the contract but can be altered under certain cond
 6. `locked_until`. The minimum date before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `locked_until` cannot be earlier than the previous `locked_until` and must be later than `now`.
 7. `whitelist` refers to the contracts in charge of enforcing the legal restrictions related to the c-org (lock-up periods, no flow-back, transfer restrictions etc...).  The contract referred by `whitelist` is modeled after the [ERC-1404](https://erc1404.org) (with [one addition](https://github.com/Fairmint/c-org/blob/master/contracts/Whitelist.sol#L89)). Set whitelist to `0` if you don't want to enforce on-chain legal restrictions, we advise you to seek for legal advise before doing so. Just make sure you know what you're doing.
 8. `revenue_commitment`. The "on-chain" revenue commitment of the organization. If the organization has its revenues off-chain, `revenue_commitment` is set to `0`. To protect investors, it is important to note that the revenue commitment can be increased but can never be decreased.
-9. `override_pay_to`. The address to which FAIRs minted by the `pay()` function should be sent in case the caller of `pay()` used the `to` parameter. If `override_pay_to=0` then FAIRs will be sent to the `to` address, otherwise FAIRs will be sent to `override_pay_to` address.
 
 #### C.3 calculated variables.
 
