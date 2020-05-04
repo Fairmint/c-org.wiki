@@ -40,14 +40,13 @@ These variables are preset in the contract but can be altered under certain cond
 
 1. `control`. The address from which the updatable variables (see below) can be updated. Defaults to the contract deployer.
 2. `beneficiary`. The address of the beneficiary organization which receives the investments. Points to the wallet of the organization. Defaults to the contract deployer.
-3. `auto_burn`. Set if the FAIRs minted by the organization when it commits its revenues are automatically burnt (`1`) or not (`0`). Defaults to `0` meaning that there is no automatic burn.
-4. `fee`. The fee collected each time new FAIR are issued. Defaults to `0%`.
-5. `fee_collector`. The address where fees are sent. Defaults to the contract deployer.
-6. `min_investment`. The minimum investment accepted. Defaults to `100`.
-7. `locked_until`. The minimum date before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `locked_until` cannot be earlier than the previous `locked_until` and must be later than `now`.
-8. `whitelist` refers to the contracts in charge of enforcing the legal restrictions related to the c-org (lock-up periods, no flow-back, transfer restrictions etc...).  The contract referred by `whitelist` is modeled after the [ERC-1404](https://erc1404.org) (with [one addition](https://github.com/Fairmint/c-org/blob/master/contracts/Whitelist.sol#L89)). Set whitelist to `0` if you don't want to enforce on-chain legal restrictions, we advise you to seek for legal advise before doing so. Just make sure you know what you're doing.
-9. `revenue_commitment`. The "on-chain" revenue commitment of the organization. If the organization has its revenues off-chain, `revenue_commitment` is set to `0`. To protect investors, it is important to note that the revenue commitment can be increased but can never be decreased.
-10. `override_pay_to`. The address to which FAIRs minted by the `pay()` function should be sent in case the caller of `pay()` used the `to` parameter. If `override_pay_to=0` then FAIRs will be sent to the `to` address, otherwise FAIRs will be sent to `override_pay_to` address.
+3. `fee`. The fee collected each time new FAIR are issued. Defaults to `0%`.
+4. `fee_collector`. The address where fees are sent. Defaults to the contract deployer.
+5. `min_investment`. The minimum investment accepted. Defaults to `100`.
+6. `locked_until`. The minimum date before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `locked_until` cannot be earlier than the previous `locked_until` and must be later than `now`.
+7. `whitelist` refers to the contracts in charge of enforcing the legal restrictions related to the c-org (lock-up periods, no flow-back, transfer restrictions etc...).  The contract referred by `whitelist` is modeled after the [ERC-1404](https://erc1404.org) (with [one addition](https://github.com/Fairmint/c-org/blob/master/contracts/Whitelist.sol#L89)). Set whitelist to `0` if you don't want to enforce on-chain legal restrictions, we advise you to seek for legal advise before doing so. Just make sure you know what you're doing.
+8. `revenue_commitment`. The "on-chain" revenue commitment of the organization. If the organization has its revenues off-chain, `revenue_commitment` is set to `0`. To protect investors, it is important to note that the revenue commitment can be increased but can never be decreased.
+9. `override_pay_to`. The address to which FAIRs minted by the `pay()` function should be sent in case the caller of `pay()` used the `to` parameter. If `override_pay_to=0` then FAIRs will be sent to the `to` address, otherwise FAIRs will be sent to `override_pay_to` address.
 
 #### C.3 calculated variables.
 
@@ -98,9 +97,7 @@ When in `init` state, every investor receives tokens for the same price until `i
 4. If `x < minimum` then the call fails. This is a protection against large price movements and front-running attacks.
 5. Add `x` FAIRs to the investor's balance.
 6. Increase `total_supply` with `x` new FAIRs.
-7. If the investor is the `beneficiary`, then:
-    1. if `auto_burn==1` then `burn(x)` is called.
-    2. the full `amount` is added to the `buyback_reserve`.
+7. If the investor is the `beneficiary`, then the full `amount` is added to the `buyback_reserve`.
 8. If the investor is not the `beneficiary`, then:
     1. `investment_reserve*amount` is being added to the `buyback_reserve`
     2. `(1-investment_reserve)*amount*(1-fee)` is being transfered to `beneficiary`.
@@ -166,16 +163,12 @@ Method called to [burn FAIR](https://github.com/c-org/whitepaper#burn). When `bu
 
 The `burn()` method fails during `init`, `close` and `cancel` states.
 
-### D.4 pay(amount,to)
+### D.4 pay(amount)
 
 Method called to [pay the organization on-chain](https://github.com/c-org/whitepaper#pay). This is the `payable` method call when a transaction is sent to the c-org contract. If `to` is specified and `to` is allowed to receive FAIRs, then `to` should receive the newly minted FAIRs. In the case where `to` is not specified, the new FAIRs go to `beneficiary`. When `pay()` is called:
 
 1. If `state != 'run'` then the function exits.
-2. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transfered to the `beneficiary`.
-3. Calculate `x` the number of newly issued FAIRs with `x=sqrt((2*revenue_commitment*amount/buy_slope)+(total_supply+burnt_supply)^2)-(total_supply+burnt_supply)`.
-4. If `to` is specified and  if `to` is allowed to receive FAIRs and if `override_pay_to=0`, then `x` FAIRs are added to the `to` address specified, otherwise, if `override_pay_to!=0` then `x` FAIRs are added to the `override_pay_to` address, otherwise `x` FAIRs are added to the `beneficiary` address. If `to` is *not* specified, `x` FAIRs are added to the `beneficiary`'s balance.
-5. The `total_supply` is increased with `x` new FAIRs.
-6. If `(auto_burn==1 && to==beneficiary)` then `burn(x)` is called.
+2. `revenue_commitment*amount` is being added to the `buyback_reserve` and `(1-revenue_commitment)*amount` is being transferred to the `beneficiary`.
 
 The `pay()` method fails during `init`, `close` and `cancel` states.
 
