@@ -46,7 +46,6 @@ These variables are preset in the contract but can be altered under certain cond
 6. `minimum_duration`. The minimum time before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `minimum_duration` cannot be earlier than the previous `minimum_duration`.
 7. `whitelist` refers to the contracts in charge of enforcing the legal restrictions related to the c-org (lock-up periods, no flow-back, transfer restrictions etc...).  The contract referred by `whitelist` is modeled after the [ERC-1404](https://erc1404.org) (with [one addition](https://github.com/Fairmint/c-org/blob/master/contracts/Whitelist.sol#L89)). Set whitelist to `0` if you don't want to enforce on-chain legal restrictions, we advise you to seek for legal advise before doing so. Just make sure you know what you're doing.
 8. `revenue_commitment`. The "on-chain" revenue commitment of the organization. If the organization has its revenues off-chain, `revenue_commitment` is set to `0`. To protect investors, it is important to note that the revenue commitment can be increased but can never be decreased.
-9. `run_started_on`. Initialized at `0` and updated when the contract switches from `init` state to `run` state with the current timestamp. Cannot be changed later on.
 
 #### C.3 calculated variables.
 
@@ -56,6 +55,7 @@ These variables are the result of a calculation based on other variables. A key 
 2. `buyback_reserve`. The total amount of value currently locked in the buyback reserve. The `buyback_reserve` should be implemented as the current contract balance of the `currency` (instead of a separate variable).
 3. `total_supply`. The total outstanding supply of FAIR issued, including the pre-minted FAIRs (see `init_reserve`) but *excluding* burnt FAIRs (see `burnt_supply`).
 4. `burnt_supply`. The total number of FAIR burnt.
+5. `run_started_on`. Initialized at `0` and updated when the contract switches from `init` state to `run` state with the current timestamp.
 
 ## D. Methods
 
