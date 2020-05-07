@@ -1,5 +1,5 @@
 # Continuous Organization smart-contracts specification
-*Version 1.0.1* - *Last updated: Apr 5th 2020*
+*Version 1.0.2* - *Last updated: May 7th 2020*
 
 ## Abstract
 
@@ -43,9 +43,10 @@ These variables are preset in the contract but can be altered under certain cond
 3. `fee`. The fee collected each time new FAIR are issued. Defaults to `0%`.
 4. `fee_collector`. The address where fees are sent. Defaults to the contract deployer.
 5. `min_investment`. The minimum investment accepted. Defaults to `100`.
-6. `locked_until`. The minimum date before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `locked_until` cannot be earlier than the previous `locked_until` and must be later than `now`.
+6. `minimum_duration`. The minimum time before which the c-org contract cannot be closed once the contract has reached the `run` state. When updated, the new value of `minimum_duration` cannot be earlier than the previous `minimum_duration`.
 7. `whitelist` refers to the contracts in charge of enforcing the legal restrictions related to the c-org (lock-up periods, no flow-back, transfer restrictions etc...).  The contract referred by `whitelist` is modeled after the [ERC-1404](https://erc1404.org) (with [one addition](https://github.com/Fairmint/c-org/blob/master/contracts/Whitelist.sol#L89)). Set whitelist to `0` if you don't want to enforce on-chain legal restrictions, we advise you to seek for legal advise before doing so. Just make sure you know what you're doing.
 8. `revenue_commitment`. The "on-chain" revenue commitment of the organization. If the organization has its revenues off-chain, `revenue_commitment` is set to `0`. To protect investors, it is important to note that the revenue commitment can be increased but can never be decreased.
+9. `run_started_on`. Initialized at `0` and updated when the contract switches from `init` state to `run` state with the current timestamp. Cannot be changed later on.
 
 #### C.3 calculated variables.
 
@@ -87,6 +88,7 @@ When in `init` state, every investor receives tokens for the same price until `i
     3. send `(buyback_reserve-y)*(1-investment_reserve)*(1-fee)` to the `beneficiary`
     4. send `(buyback_reserve-y)*(1-investment_reserve)*fee` to the `fee_collector`
     5. update `buyback_reserve = investment_reserve * (buyback_reserve-y) + y`
+    6. `run_started_on=<current_timestamp>`.
 
 #### D.1.b state = `run`
 
@@ -178,7 +180,7 @@ Method called to close the c-org contract. To close the c-org contract, the `ben
 1. If `address != beneficiary` then the function exits.
 2. If `state == 'close' OR state == 'cancel'` then the function exits.
 3. If `state == 'init'` then `state = 'cancel'`
-4. If `state == 'run'` and `now > locked_until` then
+4. If `state == 'run'` and `now > run_started_on + minimum_duration` then
     1. if `balanceOf(beneficiary) < (total_supply^2 * buy_slope)/2 + burnt_supply*buy_slope*total_supply - buyback_reserve` then the function exits.
     2. `state = 'close'`.
     3. substract `(total_supply^2 * buy_slope)/2 + burnt_supply*buy_slope*total_supply - buyback_reserve` from the balance of `beneficiary`.
