@@ -1,5 +1,5 @@
 # Continuous Organization smart-contracts specification
-*Version 1.0.2* - *Last updated: May 7th 2020*
+*Version 1.1.0* - *Last updated: Jul 6th 2020*
 
 ## Abstract
 
@@ -69,17 +69,17 @@ When in `init` state, every investor receives tokens for the same price until `i
 
 0. If investor is not allowed to buy FAIR (see compliance below), then the function exits.
 1. If `amount < min_investment`, then the function exits.
-2. If `amount > (buy_slope*init_goal)*(init_goal-total_supply+init_reserve)/2` then
-      1. `next_amount=amount - (buy_slope*init_goal)*(init_goal-total_supply+init_reserve)/2`
+2. If `amount > (buy_slope*init_goal)*(init_goal-total_supply+init_reserve)` then
+      1. `next_amount=amount - (buy_slope*init_goal)*(init_goal-total_supply+init_reserve)`
       2. `amount=amount - next_amount`
 3. if `next_amount>0` then `additional_tokens=((2*next_amount/buy_slope)+init_goal^2)^(1/2)-init_goal` else `additional_tokens=0`
-4. Add `x` to the investor's balance with `x=2*amount/(buy_slope*init_goal)+additional_tokens`.
+4. Add `x` to the investor's balance with `x=amount/(buy_slope*init_goal)+additional_tokens`.
 4. Increase `total_supply` with `x` new FAIRs.
 5. Add `amount` to the `buyback_reserve`.
 6. Save investor's total investment in `init_investors[address]+=x`.
 7. If `total_supply - init_reserve >= init_goal`, then:
     1. `state=run`.
-    2. calculate the amount `y` invested by the beneficiary during init with `y=init_investors[beneficiary]*buy_slope*init_goal/2`
+    2. calculate the amount `y` invested by the beneficiary during init with `y=init_investors[beneficiary]*buy_slope*init_goal`
     3. if `setup_fee>0` then
         1. send `setup_fee` from `buyback_reserve` to `setup_fee_recipient`
         2. update `buyback_reserve=buyback_reserve-setup_fee`
