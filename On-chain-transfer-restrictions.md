@@ -1,5 +1,5 @@
 # Whitelist contract specifications
-v0.9
+v1.0
 
 As the c-org contract issues securities, it is important that transfer restrictions can be enforced on-chain. To do so, we're using a `whitelist` contract that implements the [ERC 1404](https://github.com/ethereum/EIPs/issues/1404) and its `detectTransferRestriction()` method to which we're adding some methods necessary to meet Fairmint's needs.
 
