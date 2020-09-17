@@ -164,6 +164,53 @@ lockup: {
 * `getLockup(adresss,lockup_entry)` returns `[expiration,count]`
 * `processLockups(address,start,end)`. Allows to process / clean the lockup table of the `address` account. This function is useful if a lockup table becomes too big to be processed in one go.
 
+### Investors limit
+
+Some jurisdictions limit the number of investors a private company can have (in the US: max 2000 shareholders among which max 500 can be non-accredited) so we need to implement this limitation. These limit should be updatable.
+
+* `maxInvestors <integer>`. The maximum number of investors that the CSO contract can have. The number of investor must be strictly inferior to `maxInvestors`.
+* `maxInvestorsByJurisdiction: {<jurisdiction_id>: <maxValue>...}`. Sets a maximum limit for investors from a specific jurisdiction. `0` means there is `no limit`.
+
+Example:
+```
+maxInvestorsByJurisdiction = {
+   1: 0,
+   2: 0,
+   3: 500,
+   4: 0,
+   5: 0,
+   6: 0
+}
+```
+
+#### Associated methods
+
+* `setInvestorLimit(limit)`. Sets the maximum limit of investors for the CSO contract. The maximum cannot be set to a value inferior to the current number of investors.
+* `setInvestorLimitForJurisdiction(limit,jurisdiction_id)`. Sets the maximum limit of investors *of one particular jurisdiction* for the CSO contract. The maximum cannot be set to a value inferior to the current number of investors in the jurisdiction.
+
+### Manual contract halting
+
+The `beneficiary` should have the ability to, at his discretion, manually pause the contract to prevent transactions (`buy`,`sell` and `transfer`) during a certain period of time.
+
+* `jurisdictionsHaltUntil: {<jurisdiction_id>: <timestamp>...}`. Defines the time until when trading to and from jurisdictions is halted. `0` means that trading is not halted.
+
+Example:
+```
+jurisdictionsHaltUntil = {
+   1: 0,
+   2: 0,
+   3: 0,
+   4: 0,
+   5: 0,
+   6: 1594350115
+}
+```
+
+#### Associated methods
+
+* `halt(expirationTimestamps[],jurisdictions[])` halts the ability to `buy`, `sell` CAFEs as well as the ability to trade to/from `jurisdictions`
+* `resume(jurisdictions[])` resume the ability to `buy`, `sell` CAFEs as well as the ability to trade to/from `jurisdictions`
+
 ## Business logic
 
 ### buy()
@@ -181,9 +228,3 @@ When there is a sell or transfer:
 1. the number of tokens who have their lockup date expired (`tokens_expired`) is calculated by walking the map sequentially from the `start_pointer` in the `authorized` map until it finds `end_pointer` or a `lockup_expiration_date` in the future. Then `start_pointer` in the `authorized` map is updated. While walking the map, if the entry is expired it is deleted.
 2. `total_tokens_locked` is updated by substracting `tokens_expired` from it.
 3. if the number of tokens of the account minus the number of tokens sold (or transferred) is inferior to `total_tokens_locked` then the operation is aborted else, it can move forward.
-
-### pay()
-
-If a customer is KYCed and decides to pay on-chain using the `pay()` method of the c-org contract, he/she can decide to receive the FAIRs minted by his/her transaction. These FAIRs are also subject to the same transfer restrictions as `buy()`. So what as been described for `buy()` applies for `pay()` as well.
-
-If the customer pays from a non-KYCed address, he cannot receive the FAIRs minted by his/her transaction.
